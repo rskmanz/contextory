@@ -22,6 +22,11 @@ interface WorkspacesPanelProps {
   onEditProject: (proj: Project) => void;
   onDeleteProject: (proj: Project) => void;
   onAddProject?: () => void;
+  // State-based navigation callbacks (used in dashboard connected mode)
+  onSelectWorkspace?: (wsId: string) => void;
+  onSelectProject?: (wsId: string, projId: string) => void;
+  onSelectGlobal?: () => void;
+  selectedProjectId?: string;
 }
 
 export function WorkspacesPanel({
@@ -36,6 +41,10 @@ export function WorkspacesPanel({
   onEditProject,
   onDeleteProject,
   onAddProject,
+  onSelectWorkspace,
+  onSelectProject,
+  onSelectGlobal,
+  selectedProjectId,
 }: WorkspacesPanelProps) {
   const [isProjectsExpanded, setIsProjectsExpanded] = React.useState(true);
   const [isWorkspacesExpanded, setIsWorkspacesExpanded] = React.useState(true);
@@ -45,7 +54,7 @@ export function WorkspacesPanel({
   const subProjects = workspaceProjects.filter((p) => p.parentItemId);
 
   return (
-    <div className="w-full h-full bg-zinc-50/50 border-r border-zinc-100 flex flex-col overflow-hidden">
+    <div className="w-full h-full bg-white border-r border-zinc-100 flex flex-col overflow-hidden">
       <div className="flex-1 overflow-y-auto py-3">
         {viewLevel === 'global' ? (
           <GlobalWorkspacesList
@@ -57,6 +66,10 @@ export function WorkspacesPanel({
             expandedWorkspaces={expandedWorkspaces}
             setExpandedWorkspaces={setExpandedWorkspaces}
             setViewLevel={setViewLevel}
+            onSelectWorkspace={onSelectWorkspace}
+            onSelectProject={onSelectProject}
+            onSelectGlobal={onSelectGlobal}
+            selectedProjectId={selectedProjectId}
           />
         ) : (
           <ProjectsList
@@ -91,6 +104,10 @@ function GlobalWorkspacesList({
   expandedWorkspaces,
   setExpandedWorkspaces,
   setViewLevel,
+  onSelectWorkspace,
+  onSelectProject,
+  onSelectGlobal,
+  selectedProjectId,
 }: {
   isExpanded: boolean;
   onToggleExpanded: () => void;
@@ -100,7 +117,28 @@ function GlobalWorkspacesList({
   expandedWorkspaces: Set<string>;
   setExpandedWorkspaces: React.Dispatch<React.SetStateAction<Set<string>>>;
   setViewLevel: (level: 'global' | 'workspace' | 'project') => void;
+  onSelectWorkspace?: (wsId: string) => void;
+  onSelectProject?: (wsId: string, projId: string) => void;
+  onSelectGlobal?: () => void;
+  selectedProjectId?: string;
 }) {
+  const handleWorkspaceClick = (wsId: string) => {
+    if (onSelectWorkspace) {
+      onSelectWorkspace(wsId);
+    } else {
+      window.location.href = `/${wsId}`;
+    }
+  };
+
+  const handleProjectClick = (wsId: string, projId: string) => {
+    if (onSelectProject) {
+      onSelectProject(wsId, projId);
+    } else {
+      setViewLevel('project');
+      window.location.href = `/${wsId}/${projId}`;
+    }
+  };
+
   return (
     <>
       <button
@@ -117,14 +155,28 @@ function GlobalWorkspacesList({
       </button>
       {isExpanded && (
         <div className="px-2 space-y-0.5">
+          {onSelectGlobal && (
+            <div
+              onClick={onSelectGlobal}
+              className={`flex items-center gap-2.5 px-2 py-2 rounded-lg text-sm font-medium transition-all cursor-pointer ${
+                !workspace
+                  ? 'bg-white text-zinc-900 shadow-sm'
+                  : 'text-zinc-500 hover:text-zinc-900 hover:bg-white/60'
+              }`}
+            >
+              <span className="text-sm">🌐</span>
+              <span className="truncate flex-1">Global</span>
+            </div>
+          )}
           {workspaces.map((ws) => {
             const wsProjects = projects.filter(p => p.workspaceId === ws.id);
             const isWsExpanded = expandedWorkspaces.has(ws.id);
+            const isWsSelected = ws.id === workspace && !selectedProjectId;
             return (
               <div key={ws.id}>
                 <div
                   className={`group flex items-center gap-2 px-2 py-2 rounded-lg text-sm font-medium transition-all cursor-pointer ${
-                    ws.id === workspace
+                    isWsSelected
                       ? 'bg-white text-zinc-900 shadow-sm'
                       : 'text-zinc-500 hover:text-zinc-900 hover:bg-white/60'
                   }`}
@@ -151,9 +203,7 @@ function GlobalWorkspacesList({
                   </button>
                   <div
                     className="flex items-center gap-2 flex-1 min-w-0"
-                    onClick={() => {
-                      window.location.href = `/${ws.id}`;
-                    }}
+                    onClick={() => handleWorkspaceClick(ws.id)}
                   >
                     <span className="text-sm">{ws.icon || '📁'}</span>
                     <span className="truncate flex-1">{ws.name}</span>
@@ -165,11 +215,12 @@ function GlobalWorkspacesList({
                     {wsProjects.map((proj) => (
                       <div
                         key={proj.id}
-                        className="flex items-center gap-2 px-2 py-1.5 text-xs text-zinc-500 hover:text-zinc-700 hover:bg-white/60 rounded-md cursor-pointer"
-                        onClick={() => {
-                          setViewLevel('project');
-                          window.location.href = `/${ws.id}/${proj.id}`;
-                        }}
+                        className={`flex items-center gap-2 px-2 py-1.5 text-xs rounded-md cursor-pointer ${
+                          selectedProjectId === proj.id
+                            ? 'bg-white text-zinc-900 font-medium shadow-sm'
+                            : 'text-zinc-500 hover:text-zinc-700 hover:bg-white/60'
+                        }`}
+                        onClick={() => handleProjectClick(ws.id, proj.id)}
                       >
                         <span className="w-1.5 h-1.5 rounded-full bg-zinc-300 flex-shrink-0"></span>
                         <span className="text-sm">{proj.categoryIcon || '📁'}</span>

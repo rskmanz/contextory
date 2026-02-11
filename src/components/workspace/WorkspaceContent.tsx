@@ -51,6 +51,9 @@ interface WorkspaceContentProps {
   projectObjects: ObjectType[];
   rightSidebarPinned?: boolean;
   onRightSidebarPinnedChange?: (pinned: boolean) => void;
+  // Navigation callbacks for dashboard home view
+  onSelectWorkspace?: (wsId: string) => void;
+  onSelectProject?: (wsId: string, projId: string) => void;
 }
 
 export function WorkspaceContent({
@@ -76,6 +79,8 @@ export function WorkspaceContent({
   globalObjects,
   workspaceObjects,
   projectObjects,
+  onSelectWorkspace,
+  onSelectProject,
 }: WorkspaceContentProps) {
   const theme = useStore((state) => state.userSettings.theme);
 
@@ -85,14 +90,7 @@ export function WorkspaceContent({
 
   return (
     <div className="flex-1 flex overflow-hidden">
-      {/* Markdown Sidebar for Context (LEFT) */}
-      {selectedContext && (
-        <ContextMarkdownSidebar
-          context={selectedContext}
-          isOpen={isMarkdownSidebarOpen}
-          onClose={onCloseMarkdownSidebar}
-        />
-      )}
+      {/* Markdown Sidebar for Context (LEFT) — hidden, code preserved */}
 
       <div className="flex-1 overflow-hidden bg-white">
         <ContentView
@@ -114,6 +112,8 @@ export function WorkspaceContent({
           globalObjects={globalObjects}
           workspaceObjects={workspaceObjects}
           projectObjects={projectObjects}
+          onSelectWorkspace={onSelectWorkspace}
+          onSelectProject={onSelectProject}
         />
       </div>
     </div>
@@ -141,6 +141,8 @@ interface ContentViewProps {
   globalObjects: ObjectType[];
   workspaceObjects: ObjectType[];
   projectObjects: ObjectType[];
+  onSelectWorkspace?: (wsId: string) => void;
+  onSelectProject?: (wsId: string, projId: string) => void;
 }
 
 function ContentView({
@@ -162,10 +164,13 @@ function ContentView({
   globalObjects,
   workspaceObjects,
   projectObjects,
+  onSelectWorkspace,
+  onSelectProject,
 }: ContentViewProps) {
-  if (selectedContext) {
-    return <ContextView context={selectedContext} onSelectVisualization={onSelectVisualization} />;
-  }
+  // Context view hidden — code preserved for future use
+  // if (selectedContext) {
+  //   return <ContextView context={selectedContext} onSelectVisualization={onSelectVisualization} />;
+  // }
 
   if (selectedItem) {
     return <MarkdownView item={selectedItem} />;
@@ -201,6 +206,8 @@ function ContentView({
       viewLevel={viewLevel}
       setActiveTab={setActiveTab}
       onQuickCreateContext={onQuickCreateContext}
+      onSelectWorkspace={onSelectWorkspace}
+      onSelectProject={onSelectProject}
     />
   );
 }
@@ -413,6 +420,8 @@ interface DashboardViewProps {
   viewLevel: 'global' | 'workspace' | 'project';
   setActiveTab: (tab: ActiveTab | null) => void;
   onQuickCreateContext: () => void;
+  onSelectWorkspace?: (wsId: string) => void;
+  onSelectProject?: (wsId: string, projId: string) => void;
 }
 
 function DashboardView({
@@ -428,66 +437,85 @@ function DashboardView({
   viewLevel,
   setActiveTab,
   onQuickCreateContext,
+  onSelectWorkspace,
+  onSelectProject,
 }: DashboardViewProps) {
-  const allContexts =
-    viewLevel === 'project' ? [...projectContexts, ...workspaceContexts, ...globalContexts] :
-    viewLevel === 'workspace' ? [...workspaceContexts, ...globalContexts] :
-    globalContexts;
+  const allWorkspaces = useStore((state) => state.workspaces);
+  const allProjects = useStore((state) => state.projects);
 
   const allObjects =
     viewLevel === 'project' ? [...projectObjects, ...workspaceObjects, ...globalObjects] :
     viewLevel === 'workspace' ? [...workspaceObjects, ...globalObjects] :
     globalObjects;
 
-  if (allContexts.length === 0 && allObjects.length === 0) {
+  // Projects for the current workspace
+  const workspaceProjectsList = workspace
+    ? allProjects.filter(p => p.workspaceId === workspace)
+    : [];
+
+  const isEmpty = allWorkspaces.length === 0 && allObjects.length === 0;
+
+  if (isEmpty) {
     return (
       <div className="flex-1 flex items-center justify-center text-zinc-400">
         <div className="text-center">
-          <p className="mb-4">No contexts or objects yet</p>
-          <button
-            onClick={onQuickCreateContext}
-            className="px-4 py-2 bg-zinc-900 text-white text-sm font-medium rounded-lg hover:bg-zinc-800"
-          >
-            Create your first context
-          </button>
+          <p className="mb-4">No workspaces or objects yet</p>
         </div>
       </div>
     );
   }
 
   return (
-    <div className="flex-1 overflow-auto p-6">
-      {allContexts.length > 0 && (
-        <div className="mb-8">
-          <div className="flex items-center justify-between mb-4">
-            <h2 className="text-lg font-semibold text-zinc-800">Contexts</h2>
-            <button
-              onClick={onQuickCreateContext}
-              className="text-sm text-zinc-500 hover:text-zinc-700 flex items-center gap-1"
-            >
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                <line x1="12" y1="5" x2="12" y2="19"></line>
-                <line x1="5" y1="12" x2="19" y2="12"></line>
-              </svg>
-              Add
-            </button>
-          </div>
+    <div className="flex-1 overflow-auto p-6 space-y-8">
+      {/* Workspaces — shown at global level */}
+      {viewLevel === 'global' && allWorkspaces.length > 0 && (
+        <div>
+          <h2 className="text-lg font-semibold text-zinc-800 mb-4">Workspaces</h2>
           <div className="grid grid-cols-3 gap-4">
-            {allContexts.map((ctx) => (
-              <button
-                key={ctx.id}
-                onClick={() => setActiveTab({ type: 'context', id: ctx.id })}
-                className="flex flex-col items-start p-4 bg-white border border-zinc-200 rounded-xl hover:border-zinc-400 hover:shadow-sm transition-all text-left"
-              >
-                <span className="text-2xl mb-2">{ctx.icon}</span>
-                <span className="font-medium text-zinc-800">{ctx.name}</span>
-                <span className="text-xs text-zinc-500 capitalize">{ctx.viewStyle || 'Not set'}</span>
-              </button>
-            ))}
+            {allWorkspaces.map((ws) => {
+              const wsProjects = allProjects.filter(p => p.workspaceId === ws.id);
+              return (
+                <button
+                  key={ws.id}
+                  onClick={() => onSelectWorkspace?.(ws.id)}
+                  className="flex flex-col items-start p-4 bg-white border border-zinc-200 rounded-xl hover:border-zinc-400 hover:shadow-sm transition-all text-left"
+                >
+                  <span className="text-2xl mb-2">{ws.icon || '📁'}</span>
+                  <span className="font-medium text-zinc-800">{ws.name}</span>
+                  <span className="text-xs text-zinc-500">{wsProjects.length} projects</span>
+                </button>
+              );
+            })}
           </div>
         </div>
       )}
 
+      {/* Projects — shown at workspace level */}
+      {viewLevel === 'workspace' && workspaceProjectsList.length > 0 && (
+        <div>
+          <h2 className="text-lg font-semibold text-zinc-800 mb-4">Projects</h2>
+          <div className="grid grid-cols-3 gap-4">
+            {workspaceProjectsList.map((proj) => {
+              const projObjects = allObjects.filter(o =>
+                o.availableInProjects.includes(proj.id) || o.availableInProjects.includes('*')
+              );
+              return (
+                <button
+                  key={proj.id}
+                  onClick={() => onSelectProject?.(workspace, proj.id)}
+                  className="flex flex-col items-start p-4 bg-white border border-zinc-200 rounded-xl hover:border-zinc-400 hover:shadow-sm transition-all text-left"
+                >
+                  <span className="text-2xl mb-2">{proj.categoryIcon || '📁'}</span>
+                  <span className="font-medium text-zinc-800">{proj.name}</span>
+                  <span className="text-xs text-zinc-500">{projObjects.length} objects</span>
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      )}
+
+      {/* Objects */}
       {allObjects.length > 0 && (
         <div>
           <h2 className="text-lg font-semibold text-zinc-800 mb-4">Objects</h2>

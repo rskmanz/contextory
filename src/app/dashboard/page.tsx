@@ -1,7 +1,7 @@
 'use client';
 
-import React, { Suspense, useState, useEffect } from 'react';
-import { useRouter, useSearchParams } from 'next/navigation';
+import React, { Suspense, useState, useEffect, useCallback } from 'react';
+import { useSearchParams, useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { Breadcrumb } from '@/components/layout/Breadcrumb';
 import { AddContextModal } from '@/components/modals/AddContextModal';
@@ -21,9 +21,10 @@ type ActiveTab = { type: 'context'; id: string } | { type: 'object'; id: string 
 type ModalName = 'addContext' | 'editContext' | 'addObject' | 'editObject' | 'deleteConfirm';
 
 function DashboardContent() {
-  const router = useRouter();
   const searchParams = useSearchParams();
+  const router = useRouter();
 
+  // --- Store ---
   const workspaces = useStore((state) => state.workspaces);
   const projects = useStore((state) => state.projects);
   const items = useStore((state) => state.items);
@@ -37,24 +38,43 @@ function DashboardContent() {
   const deleteObject = useStore((state) => state.deleteObject);
   const deleteItem = useStore((state) => state.deleteItem);
   const updateObject = useStore((state) => state.updateObject);
-  const updateItemContextType = useStore((state) => state.updateItemContextType);
   const updateItem = useStore((state) => state.updateItem);
   const getGlobalObjects = useStore((state) => state.getGlobalObjects);
   const getGlobalContexts = useStore((state) => state.getGlobalContexts);
+  const getWorkspaceObjects = useStore((state) => state.getWorkspaceObjects);
+  const getWorkspaceContexts = useStore((state) => state.getWorkspaceContexts);
+  const getProjectObjects = useStore((state) => state.getProjectObjects);
+  const getProjectContexts = useStore((state) => state.getProjectContexts);
 
+  // --- UI State ---
   const [activeTab, setActiveTab] = useState<ActiveTab | null>(null);
   const [isMarkdownSidebarOpen, setIsMarkdownSidebarOpen] = useState(false);
-  const [leftPinned, setLeftPinned] = useState(false);
-  const [showWorkspaces, setShowWorkspaces] = useState(false);
+  const [leftPinned, setLeftPinned] = useState(true);
   const [rightPinned, setRightPinned] = useState(false);
   const [objectViewScope, setObjectViewScope] = useState<'workspace' | 'project'>('workspace');
   const [contextViewScope, setContextViewScope] = useState<'workspace' | 'project'>('workspace');
   const userSettings = useStore((state) => state.userSettings);
   const [objectDisplayMode, setObjectDisplayMode] = useState<'grid' | 'list' | 'table' | 'kanban' | 'gantt'>(userSettings.defaultViewMode);
 
-  const viewLevel = 'global' as const;
-  const workspace = '';
-  const project = '';
+  // --- Navigation State (connected sidebars) ---
+  const [selectedWorkspaceId, setSelectedWorkspaceId] = useState<string | null>(null);
+  const [selectedProjectId, setSelectedProjectId] = useState<string | null>(null);
+
+  // Derived values from selection
+  const viewLevel: 'global' | 'workspace' | 'project' =
+    selectedProjectId ? 'project' : selectedWorkspaceId ? 'workspace' : 'global';
+  const workspace = selectedWorkspaceId || '';
+  const project = selectedProjectId || '';
+
+  const currentWorkspace = selectedWorkspaceId
+    ? workspaces.find(w => w.id === selectedWorkspaceId) || null
+    : null;
+  const currentProject = selectedProjectId
+    ? projects.find(p => p.id === selectedProjectId) || null
+    : null;
+  const workspaceProjects = selectedWorkspaceId
+    ? projects.filter(p => p.workspaceId === selectedWorkspaceId)
+    : [];
 
   const modal = useModalState<ModalName>();
 
@@ -69,26 +89,51 @@ function DashboardContent() {
     }
   }, [searchParams, isLoaded]);
 
+  // --- Scoped data ---
   const globalContexts = getGlobalContexts();
   const globalObjects = getGlobalObjects();
+  const workspaceContexts = selectedWorkspaceId ? getWorkspaceContexts(selectedWorkspaceId) : [];
+  const workspaceObjects = selectedWorkspaceId ? getWorkspaceObjects(selectedWorkspaceId) : [];
+  const projectContexts = selectedProjectId ? getProjectContexts(selectedProjectId) : [];
+  const projectObjects = selectedProjectId ? getProjectObjects(selectedProjectId) : [];
 
-  // Auto-select first context or object
+  // Filtered objects for the sidebar (based on scope)
+  const displayedObjects =
+    viewLevel === 'project' ? [...projectObjects, ...workspaceObjects, ...globalObjects] :
+    viewLevel === 'workspace' ? [...workspaceObjects, ...globalObjects] :
+    globalObjects;
+
+  const filteredObjects = viewLevel === 'project' && objectViewScope === 'project'
+    ? displayedObjects.filter(obj =>
+        obj.availableInProjects.includes('*') || obj.availableInProjects.includes(project))
+    : viewLevel !== 'global' && objectViewScope === 'workspace'
+    ? displayedObjects.filter(obj =>
+        obj.availableInWorkspaces.includes('*') || obj.availableInWorkspaces.includes(workspace) || obj.availableGlobal)
+    : displayedObjects;
+
+  // Filtered contexts for sidebar
+  const filteredContexts =
+    viewLevel === 'project' ? [...projectContexts, ...workspaceContexts, ...globalContexts] :
+    viewLevel === 'workspace' ? [...workspaceContexts, ...globalContexts] :
+    globalContexts;
+
+  // All objects for resolving selections (search across all scopes)
+  const allAvailableObjects = [...projectObjects, ...workspaceObjects, ...globalObjects];
+
+  // Auto-select first object when scope changes
   useEffect(() => {
-    if (!activeTab) {
-      if (globalContexts.length > 0) {
-        setActiveTab({ type: 'context', id: globalContexts[0].id });
-      } else if (globalObjects.length > 0) {
-        setActiveTab({ type: 'object', id: globalObjects[0].id });
-      }
+    if (!activeTab && filteredObjects.length > 0) {
+      setActiveTab({ type: 'object', id: filteredObjects[0].id });
     }
-  }, [globalContexts, globalObjects, activeTab]);
+  }, [filteredObjects, activeTab]);
 
+  // Resolved selections
   const selectedContext = activeTab?.type === 'context'
-    ? globalContexts.find((c) => c.id === activeTab.id)
+    ? filteredContexts.find((c) => c.id === activeTab.id)
     : null;
 
   const selectedObject = activeTab?.type === 'object'
-    ? globalObjects.find((o) => o.id === activeTab.id)
+    ? allAvailableObjects.find((o) => o.id === activeTab.id)
     : null;
 
   const selectedItem = activeTab?.type === 'item'
@@ -96,8 +141,31 @@ function DashboardContent() {
     : null;
 
   const selectedItemObject = selectedItem
-    ? globalObjects.find((o) => o.id === selectedItem.objectId)
+    ? allAvailableObjects.find((o) => o.id === selectedItem.objectId)
     : null;
+
+  // --- Navigation handlers ---
+
+  const handleSelectWorkspace = useCallback((wsId: string) => {
+    setSelectedWorkspaceId(wsId);
+    setSelectedProjectId(null);
+    setActiveTab(null);
+    setObjectViewScope('workspace');
+  }, []);
+
+  const handleSelectProject = useCallback((wsId: string, projId: string) => {
+    setSelectedWorkspaceId(wsId);
+    setSelectedProjectId(projId);
+    setActiveTab(null);
+    setObjectViewScope('project');
+  }, []);
+
+  const handleSelectGlobal = useCallback(() => {
+    setSelectedWorkspaceId(null);
+    setSelectedProjectId(null);
+    setActiveTab(null);
+    setObjectViewScope('workspace');
+  }, []);
 
   // --- Handlers ---
 
@@ -129,9 +197,9 @@ function DashboardContent() {
     const id = await addContext({
       name: 'Untitled',
       icon: '📝',
-      scope: 'global',
-      workspaceId: null as unknown as string,
-      projectId: null as unknown as string,
+      scope: viewLevel === 'project' ? 'project' : viewLevel === 'workspace' ? 'workspace' : 'global',
+      workspaceId: (selectedWorkspaceId || null) as unknown as string,
+      projectId: (selectedProjectId || null) as unknown as string,
       data: { nodes: [], edges: [] },
     });
     setActiveTab({ type: 'context', id });
@@ -142,6 +210,13 @@ function DashboardContent() {
       await updateContext(selectedContext.id, { viewStyle, type });
     }
   };
+
+  // --- Determine modal scopes based on current selection ---
+  const addObjectScope = viewLevel === 'project' ? 'project' : viewLevel === 'workspace' ? 'workspace' : 'global';
+  const addObjectAllowedScopes: Array<'global' | 'workspace' | 'project'> =
+    viewLevel === 'project' ? ['project', 'workspace', 'global'] :
+    viewLevel === 'workspace' ? ['workspace', 'global'] :
+    ['global'];
 
   // --- Loading ---
 
@@ -171,6 +246,37 @@ function DashboardContent() {
       ? `Are you sure you want to delete "${(deletingData.item as ObjectItem).name}"?`
       : `Are you sure you want to delete "${(deletingData?.item as ObjectType)?.name}"? This will delete all items in this object.`;
 
+  // --- Breadcrumb ---
+  const breadcrumbItems = [];
+  breadcrumbItems.push({
+    label: 'Global',
+    icon: '🌐',
+    onClick: handleSelectGlobal,
+    options: workspaces.map(ws => ({
+      label: ws.name,
+      icon: ws.icon,
+      onClick: () => handleSelectWorkspace(ws.id),
+    })),
+  });
+  if (currentWorkspace) {
+    breadcrumbItems.push({
+      label: currentWorkspace.name,
+      icon: currentWorkspace.icon || '📁',
+      onClick: () => handleSelectWorkspace(currentWorkspace.id),
+      options: workspaceProjects.map(proj => ({
+        label: proj.name,
+        icon: proj.categoryIcon || '📁',
+        onClick: () => handleSelectProject(currentWorkspace.id, proj.id),
+      })),
+    });
+  }
+  if (currentProject) {
+    breadcrumbItems.push({
+      label: currentProject.name,
+      icon: currentProject.categoryIcon || '📁',
+    });
+  }
+
   return (
     <div className="flex h-screen bg-white font-sans overflow-hidden">
       <div className="flex-1 flex flex-col h-screen overflow-hidden">
@@ -178,7 +284,8 @@ function DashboardContent() {
         <div className="bg-white border-b border-zinc-100 px-4 py-2.5 flex items-center justify-between">
           <div className="flex items-center gap-4">
             <div
-              className="w-8 h-8 rounded-lg flex items-center justify-center text-zinc-900 bg-zinc-100"
+              onClick={() => router.push('/workspace')}
+              className="w-8 h-8 rounded-lg flex items-center justify-center text-zinc-900 bg-zinc-100 cursor-pointer hover:bg-zinc-200 transition-colors"
               title="Home"
             >
               <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
@@ -186,31 +293,7 @@ function DashboardContent() {
                 <polyline points="9 22 9 12 15 12 15 22"></polyline>
               </svg>
             </div>
-            <button
-              className="w-8 h-8 rounded-lg flex items-center justify-center text-zinc-400 hover:bg-zinc-100 hover:text-zinc-600 transition-all"
-              title="Search"
-            >
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                <circle cx="11" cy="11" r="8"></circle>
-                <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
-              </svg>
-            </button>
-            <Breadcrumb
-              items={[
-                {
-                  label: 'Global',
-                  icon: '🌐',
-                  options: workspaces.map(ws => {
-                    const firstProj = projects.find(p => p.workspaceId === ws.id);
-                    return {
-                      label: ws.name,
-                      icon: ws.icon,
-                      href: firstProj ? `/${ws.id}/${firstProj.id}` : `/${ws.id}`
-                    };
-                  })
-                },
-              ]}
-            />
+            <Breadcrumb items={breadcrumbItems} />
           </div>
 
           <div className="flex items-center gap-2">
@@ -226,19 +309,6 @@ function DashboardContent() {
                   ←
                 </button>
               </div>
-            )}
-
-            {selectedContext && (
-              <button
-                onClick={() => setIsMarkdownSidebarOpen(!isMarkdownSidebarOpen)}
-                className={`px-3 py-1.5 text-xs font-medium rounded-lg transition-colors ${
-                  isMarkdownSidebarOpen
-                    ? 'bg-zinc-900 text-white'
-                    : 'bg-zinc-100 text-zinc-600 hover:bg-zinc-200'
-                }`}
-              >
-                📝 Summary
-              </button>
             )}
 
             <Link
@@ -258,7 +328,7 @@ function DashboardContent() {
         <div className="flex-1 flex overflow-hidden">
           <CollapsibleSidebar
             side="left"
-            defaultWidth={showWorkspaces ? 420 : 240}
+            defaultWidth={420}
             resizable
             pinned={leftPinned}
             onPinnedChange={setLeftPinned}
@@ -272,35 +342,37 @@ function DashboardContent() {
             }
           >
             <div className="flex h-full w-full">
-              {showWorkspaces && (
-                <div className="w-48 flex-shrink-0 overflow-hidden">
-                  <WorkspacesPanel
-                    viewLevel={viewLevel}
-                    setViewLevel={() => {}}
-                    workspace={workspace}
-                    project={project}
-                    currentWorkspace={null as unknown as any}
-                    workspaces={workspaces}
-                    projects={projects}
-                    workspaceProjects={[]}
-                    items={items}
-                    onEditProject={() => {}}
-                    onDeleteProject={() => {}}
-                  />
-                </div>
-              )}
+              <div className="w-48 flex-shrink-0 overflow-hidden">
+                <WorkspacesPanel
+                  viewLevel="global"
+                  setViewLevel={() => {}}
+                  workspace={workspace}
+                  project={project}
+                  currentWorkspace={currentWorkspace as any}
+                  workspaces={workspaces}
+                  projects={projects}
+                  workspaceProjects={workspaceProjects}
+                  items={items}
+                  onEditProject={() => {}}
+                  onDeleteProject={() => {}}
+                  onSelectWorkspace={handleSelectWorkspace}
+                  onSelectProject={handleSelectProject}
+                  onSelectGlobal={handleSelectGlobal}
+                  selectedProjectId={selectedProjectId || undefined}
+                />
+              </div>
               <div className="flex-1 min-w-0 overflow-hidden">
                 <ContextsObjectsPanel
                   viewLevel={viewLevel}
                   activeTab={activeTab}
                   setActiveTab={setActiveTab}
-                  filteredContexts={globalContexts}
+                  filteredContexts={filteredContexts}
                   contextViewScope={contextViewScope}
                   setContextViewScope={setContextViewScope}
                   onQuickCreateContext={handleQuickCreateContext}
                   onEditContext={(ctx) => modal.open('editContext', ctx)}
                   onDeleteContext={(ctx) => modal.open('deleteConfirm', { type: 'context', item: ctx })}
-                  filteredObjects={globalObjects}
+                  filteredObjects={filteredObjects}
                   objectViewScope={objectViewScope}
                   setObjectViewScope={setObjectViewScope}
                   onAddObject={() => modal.open('addObject')}
@@ -312,9 +384,6 @@ function DashboardContent() {
                   project={project}
                   onUpdateItem={(id, data) => updateItem(id, data)}
                   onDeleteItem={(item) => modal.open('deleteConfirm', { type: 'item', item })}
-                  showWorkspacesToggle
-                  isWorkspacesOpen={showWorkspaces}
-                  onToggleWorkspaces={() => setShowWorkspaces(!showWorkspaces)}
                 />
               </div>
             </div>
@@ -324,8 +393,8 @@ function DashboardContent() {
             selectedContext={selectedContext || null}
             selectedObject={selectedObject || null}
             selectedItem={selectedItem || null}
-            currentProject={null}
-            currentWorkspace={null as unknown as any}
+            currentProject={currentProject}
+            currentWorkspace={currentWorkspace as any}
             project={project}
             workspace={workspace}
             viewLevel={viewLevel}
@@ -338,11 +407,13 @@ function DashboardContent() {
             onSelectVisualization={handleSelectVisualization}
             onQuickCreateContext={handleQuickCreateContext}
             globalContexts={globalContexts}
-            workspaceContexts={[]}
-            projectContexts={[]}
+            workspaceContexts={workspaceContexts}
+            projectContexts={projectContexts}
             globalObjects={globalObjects}
-            workspaceObjects={[]}
-            projectObjects={[]}
+            workspaceObjects={workspaceObjects}
+            projectObjects={projectObjects}
+            onSelectWorkspace={handleSelectWorkspace}
+            onSelectProject={handleSelectProject}
           />
 
           {/* Right Sidebar */}
@@ -372,10 +443,10 @@ function DashboardContent() {
       <AddContextModal
         isOpen={modal.isOpen('addContext')}
         onClose={modal.close}
-        workspaceId={null}
-        projectId={null}
-        defaultScope="global"
-        allowedScopes={['global']}
+        workspaceId={selectedWorkspaceId || null}
+        projectId={selectedProjectId || null}
+        defaultScope={addObjectScope}
+        allowedScopes={addObjectAllowedScopes}
         objects={objects}
       />
 
@@ -389,10 +460,10 @@ function DashboardContent() {
       <AddObjectModal
         isOpen={modal.isOpen('addObject')}
         onClose={modal.close}
-        workspaceId={null}
-        projectId={null}
-        defaultScope="global"
-        allowedScopes={['global']}
+        workspaceId={selectedWorkspaceId || null}
+        projectId={selectedProjectId || null}
+        defaultScope={addObjectScope}
+        allowedScopes={addObjectAllowedScopes}
       />
 
       <EditObjectModal

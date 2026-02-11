@@ -8,7 +8,7 @@ interface BreadcrumbItem {
     href?: string;
     icon?: string;
     onClick?: () => void;
-    options?: { label: string; icon?: string; href: string }[];
+    options?: { label: string; icon?: string; href?: string; onClick?: () => void }[];
 }
 
 interface BreadcrumbProps {
@@ -19,9 +19,13 @@ export const Breadcrumb: React.FC<BreadcrumbProps> = ({ items }) => {
     const [openDropdown, setOpenDropdown] = useState<number | null>(null);
     const router = useRouter();
 
-    const handleOptionClick = (href: string) => {
+    const handleOptionClick = (option: { href?: string; onClick?: () => void }) => {
         setOpenDropdown(null);
-        router.push(href);
+        if (option.onClick) {
+            option.onClick();
+        } else if (option.href) {
+            router.push(option.href);
+        }
     };
 
     return (
@@ -105,7 +109,7 @@ export const Breadcrumb: React.FC<BreadcrumbProps> = ({ items }) => {
                                         {item.options.map((option, optIndex) => (
                                             <button
                                                 key={optIndex}
-                                                onClick={() => handleOptionClick(option.href)}
+                                                onClick={() => handleOptionClick(option)}
                                                 className={`w-full flex items-center gap-2.5 px-3 py-2.5 text-left text-[13px] transition-colors ${
                                                     item.label === option.label
                                                         ? 'bg-zinc-100 text-zinc-900 font-medium'
