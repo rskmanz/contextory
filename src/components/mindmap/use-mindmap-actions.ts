@@ -2,6 +2,7 @@ import { useCallback, useMemo } from 'react';
 import { useStore } from '@/lib/store';
 import { ContextNode } from '@/types';
 import { generateId } from '@/lib/utils';
+import { splitByHeadings } from '@/lib/markdown-split';
 
 interface UseMindmapActionsProps {
   contextId: string;
@@ -15,6 +16,7 @@ export function useMindmapActions({ contextId, isItemContext, itemId }: UseMindm
   const deleteContextNode = useStore((s) => s.deleteNode);
   const updateContext = useStore((s) => s.updateContext);
   const updateItemContext = useStore((s) => s.updateItemContext);
+  const storeAddItem = useStore((s) => s.addItem);
 
   const addItemNode = useStore((s) => s.addItemNode);
   const updateItemNode = useStore((s) => s.updateItemNode);
@@ -161,6 +163,93 @@ export function useMindmapActions({ contextId, isItemContext, itemId }: UseMindm
     [isItem, itemId, contextId, updateItemContext, updateContext]
   );
 
+  // Ensure a node has a backing item (create one if not)
+  const ensureNodeItem = useCallback(
+    async (nodeId: string): Promise<string | undefined> => {
+      const ctx = useStore.getState().contexts.find((c) => c.id === contextId);
+      const node = ctx?.data?.nodes?.find((n) => n.id === nodeId);
+      if (!node || !ctx) return undefined;
+
+      const existingItemId = node.metadata?.sourceItemId as string | undefined;
+      if (existingItemId) return existingItemId;
+
+      const newItemId = await storeAddItem({
+        name: node.content || 'Untitled',
+        objectId: null,
+        projectId: null,
+        workspaceId: null,
+        contextId,
+      });
+
+      await updateNode(nodeId, {
+        metadata: { ...node.metadata, sourceItemId: newItemId },
+      });
+
+      return newItemId;
+    },
+    [contextId, storeAddItem, updateNode]
+  );
+
+  // Split node markdown into bookmark children by headings
+  const splitNode = useCallback(
+    async (nodeId: string): Promise<void> => {
+      const itemId = await ensureNodeItem(nodeId);
+      if (!itemId) return;
+
+      const item = useStore.getState().items.find((i) => i.id === itemId);
+      const markdownId = item?.markdownId || itemId;
+
+      const res = await fetch(`/api/markdown?id=${markdownId}&type=items`);
+      if (!res.ok) return;
+      const data = await res.json();
+      const html = data.data?.content || data.content || '';
+      if (!html.trim()) return;
+
+      const sections = splitByHeadings(html);
+      if (sections.length <= 1) return;
+
+      for (const section of sections) {
+        await addNode({
+          content: section.heading,
+          parentId: nodeId,
+          metadata: { bookmarkOf: nodeId, sectionHeading: section.heading },
+        });
+      }
+    },
+    [ensureNodeItem, addNode]
+  );
+
+  // Merge: save combined content, reparent children, delete source
+  const mergeNodes = useCallback(
+    async (sourceId: string, targetId: string, mergedHtml: string): Promise<void> => {
+      const targetItemId = await ensureNodeItem(targetId);
+      if (!targetItemId) return;
+
+      const targetItem = useStore.getState().items.find((i) => i.id === targetItemId);
+      const markdownId = targetItem?.markdownId || targetItemId;
+
+      await fetch('/api/markdown', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ id: markdownId, type: 'items', content: mergedHtml }),
+      });
+
+      if (!targetItem?.markdownId) {
+        useStore.getState().updateItem(targetItemId, { markdownId });
+      }
+
+      // Reparent source's children under target
+      const ctx = useStore.getState().contexts.find((c) => c.id === contextId);
+      const sourceChildren = ctx?.data?.nodes?.filter((n) => n.parentId === sourceId) || [];
+      for (const child of sourceChildren) {
+        await updateNode(child.id, { parentId: targetId });
+      }
+
+      await deleteNode(sourceId);
+    },
+    [ensureNodeItem, contextId, updateNode, deleteNode]
+  );
+
   return useMemo(
     () => ({
       addNode,
@@ -174,7 +263,10 @@ export function useMindmapActions({ contextId, isItemContext, itemId }: UseMindm
       reparentNode,
       setNodes,
       pasteNodes,
+      ensureNodeItem,
+      splitNode,
+      mergeNodes,
     }),
-    [addNode, updateNode, deleteNode, addChild, addSibling, addParent, toggleCollapse, editContent, reparentNode, setNodes, pasteNodes]
+    [addNode, updateNode, deleteNode, addChild, addSibling, addParent, toggleCollapse, editContent, reparentNode, setNodes, pasteNodes, ensureNodeItem, splitNode, mergeNodes]
   );
 }

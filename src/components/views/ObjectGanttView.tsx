@@ -209,7 +209,7 @@ export const ObjectGanttView: React.FC<ObjectGanttViewProps> = ({
     await addItem({
       name: 'New item',
       objectId: object.id,
-      projectId: workspaceId,
+      projectId: workspaceId || null,
       workspaceId: wsId,
       fieldValues,
     });

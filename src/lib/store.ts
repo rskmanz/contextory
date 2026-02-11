@@ -371,13 +371,15 @@ export const useStore = create<AppState>((set, get) => ({
         const ctx = get().contexts.find(c => c.id === contextId);
 
         // Create a backing Item for this node (Information Unit)
+        // Pass null for projectId/workspaceId to avoid FK constraint issues
+        // (items.workspace_id FK references projects(id) — schema bug; contextId FK is sufficient)
         const newItem: ObjectItem = {
             id: itemId,
             name: node.content,
             objectId: null,
             contextId,
-            projectId: ctx?.projectId || null,
-            workspaceId: ctx?.workspaceId || null,
+            projectId: null,
+            workspaceId: null,
             fieldValues: {},
         };
         set((state) => ({ items: [...state.items, newItem] }));
@@ -654,7 +656,8 @@ export const useStore = create<AppState>((set, get) => ({
         const id = generateId();
         const userId = get().userId;
         set((state) => ({ items: [...state.items, { ...item, id }] }));
-        const payload = { ...toSnakeKeys({ ...item, id }), user_id: userId };
+        const sanitized = { ...item, id, projectId: item.projectId || null, workspaceId: item.workspaceId || null };
+        const payload = { ...toSnakeKeys(sanitized), user_id: userId };
         const { error } = await getSupabase().from('items').insert(payload);
         if (error) {
             // Retry without workspace_id if column doesn't exist yet
@@ -865,13 +868,14 @@ export const useStore = create<AppState>((set, get) => ({
         const parentItem = get().items.find(i => i.id === itemId);
 
         // Create a backing Item for this node (Information Unit)
+        // Pass null for projectId/workspaceId to avoid FK constraint issues
         const newItem: ObjectItem = {
             id: childItemId,
             name: node.content,
             objectId: null,
             contextId: null,
-            projectId: parentItem?.projectId || null,
-            workspaceId: parentItem?.workspaceId || null,
+            projectId: null,
+            workspaceId: null,
             fieldValues: {},
         };
         set((state) => ({ items: [...state.items, newItem] }));

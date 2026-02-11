@@ -875,6 +875,56 @@ export declare const tools: ({
                 type: string;
                 description: string;
             };
+            data: {
+                type: string;
+                description: string;
+                properties: {
+                    nodes: {
+                        type: string;
+                        description: string;
+                        items: {
+                            type: string;
+                            properties: {
+                                id: {
+                                    type: string;
+                                    description: string;
+                                };
+                                content: {
+                                    type: string;
+                                    description: string;
+                                };
+                                parentId: {
+                                    type: string[];
+                                    description: string;
+                                };
+                            };
+                            required: string[];
+                        };
+                    };
+                    edges: {
+                        type: string;
+                        description: string;
+                        items: {
+                            type: string;
+                            properties: {
+                                id: {
+                                    type: string;
+                                    description: string;
+                                };
+                                sourceId: {
+                                    type: string;
+                                    description: string;
+                                };
+                                targetId: {
+                                    type: string;
+                                    description: string;
+                                };
+                            };
+                            required: string[];
+                        };
+                    };
+                };
+            };
             category?: undefined;
             gradient?: undefined;
             resources?: undefined;
@@ -889,7 +939,6 @@ export declare const tools: ({
             nodes?: undefined;
             content?: undefined;
             parentId?: undefined;
-            data?: undefined;
             url?: undefined;
             config?: undefined;
         };

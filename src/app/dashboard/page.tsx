@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { Suspense, useState, useEffect } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import Link from 'next/link';
 import { Breadcrumb } from '@/components/layout/Breadcrumb';
@@ -20,7 +20,7 @@ import { Context, ObjectType, ObjectItem, Project, ViewStyle, ContextType } from
 type ActiveTab = { type: 'context'; id: string } | { type: 'object'; id: string } | { type: 'item'; id: string };
 type ModalName = 'addContext' | 'editContext' | 'addObject' | 'editObject' | 'deleteConfirm';
 
-export default function DashboardPage() {
+function DashboardContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
 
@@ -28,6 +28,7 @@ export default function DashboardPage() {
   const projects = useStore((state) => state.projects);
   const items = useStore((state) => state.items);
   const objects = useStore((state) => state.objects);
+  const contexts = useStore((state) => state.contexts);
   const loadData = useStore((state) => state.loadData);
   const isLoaded = useStore((state) => state.isLoaded);
   const addContext = useStore((state) => state.addContext);
@@ -408,5 +409,19 @@ export default function DashboardPage() {
         message={deleteMessage}
       />
     </div>
+  );
+}
+
+export default function DashboardPage() {
+  return (
+    <Suspense fallback={
+      <div className="flex h-screen bg-white font-sans overflow-hidden">
+        <div className="flex-1 flex items-center justify-center">
+          <div className="text-zinc-400">Loading...</div>
+        </div>
+      </div>
+    }>
+      <DashboardContent />
+    </Suspense>
   );
 }

@@ -18,6 +18,7 @@ interface SmartEditorProps {
   showWordCount?: boolean;
   title?: string;
   onTitleChange?: (newTitle: string) => void;
+  highlightHeading?: string;
 }
 
 export const SmartEditor: React.FC<SmartEditorProps> = ({
@@ -33,6 +34,7 @@ export const SmartEditor: React.FC<SmartEditorProps> = ({
   showWordCount = false,
   title,
   onTitleChange,
+  highlightHeading,
 }) => {
   const [isEditingTitle, setIsEditingTitle] = useState(false);
   const [editTitle, setEditTitle] = useState(title || '');
@@ -200,6 +202,7 @@ export const SmartEditor: React.FC<SmartEditorProps> = ({
             minimal={minimal}
             compact={compact}
             placeholder={placeholder}
+            highlightHeading={highlightHeading}
           />
         </div>
       </div>

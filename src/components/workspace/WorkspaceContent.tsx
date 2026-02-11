@@ -266,7 +266,7 @@ function ContextView({ context, onSelectVisualization }: ContextViewProps) {
 
   if (type === 'tree') {
     viewElement = viewStyle === 'mindmap'
-      ? <MindmapView context={context} onOpenNode={handleOpenNode} />
+      ? <MindmapView context={context} />
       : <NoteView context={context} />;
   } else if (type === 'board') {
     if (viewStyle === 'kanban') viewElement = <KanbanView context={context} onOpenNode={handleOpenNode} />;

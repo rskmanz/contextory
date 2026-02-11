@@ -8,16 +8,14 @@ interface MindmapViewProps {
   context: Context;
   isItemContext?: boolean;
   itemId?: string;
-  onOpenNode?: (nodeId: string) => void;
 }
 
-export const MindmapView: React.FC<MindmapViewProps> = ({ context, isItemContext, itemId, onOpenNode }) => {
+export const MindmapView: React.FC<MindmapViewProps> = ({ context, isItemContext, itemId }) => {
   return (
     <MindmapFlow
       context={context}
       isItemContext={isItemContext}
       itemId={itemId}
-      onOpenNode={onOpenNode}
     />
   );
 };

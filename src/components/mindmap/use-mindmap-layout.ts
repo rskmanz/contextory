@@ -22,6 +22,7 @@ export interface MindmapNodeData {
   icon?: string;
   nodeStyle?: NodeStyle;
   defaultNodeStyle?: NodeStyle;
+  position?: { x: number; y: number };
   [key: string]: unknown;
 }
 
@@ -290,6 +291,7 @@ export function toFlowElements(
         icon: node.metadata?.icon,
         nodeStyle: node.metadata?.nodeStyle as NodeStyle | undefined,
         defaultNodeStyle,
+        position: node.metadata?.position as { x: number; y: number } | undefined,
         sourceItemId: node.metadata?.sourceItemId as string | undefined,
       },
       position: { x: 0, y: 0 },
@@ -312,10 +314,22 @@ export function toFlowElements(
 export function useMindmapLayout(
   contextNodes: ContextNode[],
   direction: LayoutDirection = 'LR',
-  defaultNodeStyle?: NodeStyle
+  defaultNodeStyle?: NodeStyle,
+  autoLayout: boolean = true
 ) {
   return useMemo(() => {
     const { rfNodes, rfEdges } = toFlowElements(contextNodes, defaultNodeStyle);
+    if (!autoLayout) {
+      // Use stored positions from metadata, skip tree layout
+      const nodesWithPositions = rfNodes.map((node) => {
+        const pos = node.data.position as { x: number; y: number } | undefined;
+        return {
+          ...node,
+          position: pos || node.position,
+        };
+      });
+      return { nodes: nodesWithPositions, edges: rfEdges };
+    }
     return layoutTree(rfNodes, rfEdges, direction);
-  }, [contextNodes, direction, defaultNodeStyle]);
+  }, [contextNodes, direction, defaultNodeStyle, autoLayout]);
 }

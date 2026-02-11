@@ -105,7 +105,7 @@ export const ObjectTableView: React.FC<ObjectTableViewProps> = ({ object, items,
     const id = await addItem({
       name: newItemName.trim(),
       objectId: object.id,
-      projectId: workspaceId,
+      projectId: workspaceId || null,
       workspaceId: wsId,
     });
     setNewItemName('');

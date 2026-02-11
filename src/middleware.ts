@@ -33,12 +33,14 @@ export async function middleware(request: NextRequest) {
     data: { user },
   } = await supabase.auth.getUser()
 
-  // Allow access to login page and auth callback without auth
-  const isAuthRoute =
+  // Allow access to public routes without auth
+  const isPublicRoute =
+    request.nextUrl.pathname === '/' ||
+    request.nextUrl.pathname === '/docs' ||
     request.nextUrl.pathname === '/login' ||
     request.nextUrl.pathname.startsWith('/auth/')
 
-  if (!user && !isAuthRoute) {
+  if (!user && !isPublicRoute) {
     const url = request.nextUrl.clone()
     url.pathname = '/login'
     return NextResponse.redirect(url)
@@ -47,7 +49,7 @@ export async function middleware(request: NextRequest) {
   // Redirect logged-in users away from login page
   if (user && request.nextUrl.pathname === '/login') {
     const url = request.nextUrl.clone()
-    url.pathname = '/'
+    url.pathname = '/dashboard'
     return NextResponse.redirect(url)
   }
 

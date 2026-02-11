@@ -1,6 +1,6 @@
 import { readFileSync } from 'fs';
 import { join } from 'path';
-const BASE_URL = process.env.CONTEXTORY_URL || 'http://localhost:3000';
+const BASE_URL = process.env.CONTEXTORY_URL || 'https://contextory.xyz';
 const ENV_API_KEY = process.env.CONTEXTORY_API_KEY || '';
 function getApiKey() {
     // Try env var first, then fallback to .api-key file

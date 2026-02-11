@@ -28,17 +28,20 @@ const PRESET_ICONS = ['⭐', '💡', '🔥', '❤️', '✅', '❌', '⚡', '�
 
 type MindmapNodeType = Node<MindmapNodeData, 'mindmap'>;
 
-function MindmapNodeComponent({ id, data, selected }: NodeProps<MindmapNodeType>) {
+function MindmapNodeComponent({ id, data, selected, targetPosition, sourcePosition }: NodeProps<MindmapNodeType>) {
   const [isEditing, setIsEditing] = useState(false);
   const [editValue, setEditValue] = useState(data.content);
   const inputRef = useRef<HTMLInputElement>(null);
 
-  // Type badge lookup
-  const allItems = useStore((state) => state.items);
-  const allObjects = useStore((state) => state.objects);
+  // Type badge lookup (narrow selectors to avoid re-rendering all nodes on any store change)
   const sourceItemId = data.sourceItemId as string | undefined;
-  const nodeItem = sourceItemId ? allItems.find(i => i.id === sourceItemId) : null;
-  const nodeObjType = nodeItem?.objectId ? allObjects.find(o => o.id === nodeItem.objectId) : null;
+  const nodeItem = useStore((state) =>
+    sourceItemId ? state.items.find((i) => i.id === sourceItemId) : null
+  );
+  const nodeItemObjectId = nodeItem?.objectId;
+  const nodeObjType = useStore((state) =>
+    nodeItemObjectId ? state.objects.find((o) => o.id === nodeItemObjectId) : null
+  );
 
   useEffect(() => {
     if (isEditing && inputRef.current) {
@@ -66,7 +69,7 @@ function MindmapNodeComponent({ id, data, selected }: NodeProps<MindmapNodeType>
 
   const handleDoubleClick = useCallback((e: React.MouseEvent) => {
     e.stopPropagation();
-    setIsEditing(true);
+    // Selection already handled by single click; double-click is a no-op
   }, []);
 
   const handleCollapseToggle = useCallback((e: React.MouseEvent) => {
@@ -106,10 +109,17 @@ function MindmapNodeComponent({ id, data, selected }: NodeProps<MindmapNodeType>
 
   const handleOpenNode = useCallback((e: React.MouseEvent) => {
     e.stopPropagation();
+    // Side panel opens on node click; this button kept for visual consistency
+  }, []);
+
+  const handleSplit = useCallback((e: React.MouseEvent) => {
+    e.stopPropagation();
     window.dispatchEvent(
-      new CustomEvent('mindmap:open-node', { detail: { nodeId: id } })
+      new CustomEvent('mindmap:split', { detail: { nodeId: id } })
     );
   }, [id]);
+
+  const isBookmark = !!(data as Record<string, unknown>).bookmarkOf;
 
   const handleSetColor = useCallback((color: string | undefined) => {
     window.dispatchEvent(
@@ -163,13 +173,15 @@ function MindmapNodeComponent({ id, data, selected }: NodeProps<MindmapNodeType>
             + Sibling
           </button>
           <div className="w-px h-4 bg-zinc-200" />
-          <button
-            onClick={handleOpenNode}
-            className="px-2 py-1 text-xs text-zinc-600 hover:bg-zinc-100 rounded transition-colors"
-            title="Open editor"
-          >
-            Open
-          </button>
+          {!isBookmark && (
+            <button
+              onClick={handleSplit}
+              className="px-2 py-1 text-xs text-zinc-600 hover:bg-zinc-100 rounded transition-colors"
+              title="Split by headings"
+            >
+              Split
+            </button>
+          )}
           <button
             onClick={() => setIsEditing(true)}
             className="px-2 py-1 text-xs text-zinc-600 hover:bg-zinc-100 rounded transition-colors"
@@ -272,7 +284,7 @@ function MindmapNodeComponent({ id, data, selected }: NodeProps<MindmapNodeType>
       {/* Target handle */}
       <Handle
         type="target"
-        position={Position.Left}
+        position={targetPosition || Position.Left}
         className={effectiveStyle === 'dot' ? '!w-1.5 !h-1.5 !bg-zinc-300 !border-zinc-400' : '!w-2 !h-2 !bg-zinc-300 !border-zinc-400'}
       />
 
@@ -352,6 +364,11 @@ function MindmapNodeComponent({ id, data, selected }: NodeProps<MindmapNodeType>
           )}
           {data.icon && (
             <span className="flex-shrink-0 text-sm select-none">{data.icon}</span>
+          )}
+          {isBookmark && !data.icon && (
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="flex-shrink-0 text-zinc-400">
+              <path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z" />
+            </svg>
           )}
           {isEditing ? (
             <input
@@ -441,7 +458,7 @@ function MindmapNodeComponent({ id, data, selected }: NodeProps<MindmapNodeType>
       {/* Source handle */}
       <Handle
         type="source"
-        position={Position.Right}
+        position={sourcePosition || Position.Right}
         className={effectiveStyle === 'dot' ? '!w-1.5 !h-1.5 !bg-zinc-300 !border-zinc-400' : '!w-2 !h-2 !bg-zinc-300 !border-zinc-400'}
       />
     </>

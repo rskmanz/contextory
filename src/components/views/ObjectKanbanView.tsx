@@ -108,7 +108,7 @@ export const ObjectKanbanView: React.FC<ObjectKanbanViewProps> = ({
       await addItem({
         name: 'New item',
         objectId: object.id,
-        projectId: workspaceId,
+        projectId: workspaceId || null,
         workspaceId: wsId,
         fieldValues,
       });

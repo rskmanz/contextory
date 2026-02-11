@@ -27,6 +27,7 @@ interface TiptapEditorProps {
   className?: string;
   compact?: boolean;
   minimal?: boolean;
+  highlightHeading?: string;
 }
 
 // Convert markdown to HTML for Tiptap consumption
@@ -141,6 +142,7 @@ export const TiptapEditor: React.FC<TiptapEditorProps> = ({
   className = '',
   compact = false,
   minimal = false,
+  highlightHeading,
 }) => {
   const [showToolbar, setShowToolbar] = useState(false);
   const editor = useEditor({
@@ -208,6 +210,32 @@ export const TiptapEditor: React.FC<TiptapEditorProps> = ({
       }
     }
   }, [editor, content]);
+
+  // Scroll to and highlight a heading section (for bookmark nodes)
+  useEffect(() => {
+    if (!editor || !highlightHeading) return;
+    // Wait a tick for editor DOM to render
+    const timer = setTimeout(() => {
+      const editorEl = editor.view.dom;
+      const headings = editorEl.querySelectorAll('h1, h2, h3');
+      for (const heading of headings) {
+        const text = (heading.textContent || '').trim();
+        if (text === highlightHeading) {
+          // Remove previous highlights
+          editorEl.querySelectorAll('.bookmark-highlight').forEach((el) => {
+            el.classList.remove('bookmark-highlight');
+          });
+          // Highlight the heading and scroll to it
+          heading.classList.add('bookmark-highlight');
+          heading.scrollIntoView({ behavior: 'smooth', block: 'center' });
+          // Remove highlight after 3 seconds
+          setTimeout(() => heading.classList.remove('bookmark-highlight'), 3000);
+          break;
+        }
+      }
+    }, 200);
+    return () => clearTimeout(timer);
+  }, [editor, highlightHeading]);
 
   if (!editor) return null;
 

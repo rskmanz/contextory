@@ -27,7 +27,7 @@ export const ObjectGridView: React.FC<ObjectGridViewProps> = ({ object, items, w
     const id = await addItem({
       name: 'New item',
       objectId: object.id,
-      projectId: workspaceId,
+      projectId: workspaceId || null,
       workspaceId: wsId,
     });
     onItemClick?.(id);

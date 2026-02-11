@@ -14,6 +14,8 @@ import {
   MarkerType,
   type Node,
   type NodeMouseHandler,
+  type Connection,
+  type IsValidConnection,
 } from '@xyflow/react';
 import '@xyflow/react/dist/style.css';
 
@@ -32,6 +34,8 @@ import {
   saveSettings,
   backgroundVariantFromStyle,
 } from './MindmapSettings';
+import { MindmapMarkdownPanel } from './MindmapMarkdownPanel';
+import { MergeCompareModal } from './MergeCompareModal';
 
 const nodeTypes = { mindmap: MindmapNode };
 const edgeTypes = { mindmap: MindmapEdge };
@@ -40,7 +44,6 @@ interface MindmapFlowProps {
   context: Context;
   isItemContext?: boolean;
   itemId?: string;
-  onOpenNode?: (nodeId: string) => void;
 }
 
 interface ContextMenuState {
@@ -67,9 +70,13 @@ function collectSubtree(nodeId: string, allNodes: ContextNode[]): ContextNode[] 
   return result;
 }
 
-function MindmapFlowInner({ context, isItemContext, itemId, onOpenNode }: MindmapFlowProps) {
-  const { fitView, getNodes } = useReactFlow();
-  const contextNodes: ContextNode[] = context.data?.nodes || [];
+function MindmapFlowInner({ context, isItemContext, itemId }: MindmapFlowProps) {
+  const { fitView, getNodes, screenToFlowPosition } = useReactFlow();
+  // Subscribe directly to store for live context data (prop may be stale)
+  const contextFromStore = useStore(
+    (state) => state.contexts.find((c) => c.id === context.id)
+  );
+  const contextNodes: ContextNode[] = (contextFromStore || context).data?.nodes || [];
   const addNodeForItem = useStore((state) => state.addNodeForItem);
 
   // Settings state (persisted to localStorage)
@@ -79,12 +86,15 @@ function MindmapFlowInner({ context, isItemContext, itemId, onOpenNode }: Mindma
     saveSettings(next);
   }, []);
 
-  const { nodes: layoutedNodes, edges: layoutedEdges } = useMindmapLayout(contextNodes, settings.layoutDirection, settings.defaultNodeStyle);
+  const { nodes: layoutedNodes, edges: layoutedEdges } = useMindmapLayout(contextNodes, settings.layoutDirection, settings.defaultNodeStyle, settings.autoLayout);
 
   const [nodes, setNodes, onNodesChange] = useNodesState(layoutedNodes);
   const [edges, setEdges, onEdgesChange] = useEdgesState(layoutedEdges);
   const [contextMenu, setContextMenu] = useState<ContextMenuState | null>(null);
   const [selectedNodeId, setSelectedNodeId] = useState<string | null>(null);
+  const selectedNodeIdRef = useRef<string | null>(null);
+  selectedNodeIdRef.current = selectedNodeId;
+  const [mergeState, setMergeState] = useState<{ sourceNode: ContextNode; targetNode: ContextNode } | null>(null);
   const flowWrapperRef = useRef<HTMLDivElement>(null);
 
   const actions = useMindmapActions({
@@ -108,9 +118,18 @@ function MindmapFlowInner({ context, isItemContext, itemId, onOpenNode }: Mindma
   // Copy/paste clipboard
   const clipboardRef = useRef<ContextNode[]>([]);
 
-  // Sync layout when context nodes change
+  // Sync layout when context nodes change (preserve selection state + ref)
   useEffect(() => {
-    setNodes(layoutedNodes);
+    setNodes((currentNodes) => {
+      const selectedIds = new Set(
+        currentNodes.filter((n) => n.selected).map((n) => n.id)
+      );
+      if (selectedNodeIdRef.current) selectedIds.add(selectedNodeIdRef.current);
+      return layoutedNodes.map((n) => ({
+        ...n,
+        selected: selectedIds.has(n.id),
+      }));
+    });
     setEdges(layoutedEdges);
   }, [layoutedNodes, layoutedEdges, setNodes, setEdges]);
 
@@ -209,10 +228,10 @@ function MindmapFlowInner({ context, isItemContext, itemId, onOpenNode }: Mindma
         });
       }
     };
-
-    const handleOpenNode = (e: Event) => {
+    const handleSplit = (e: Event) => {
       const { nodeId } = (e as CustomEvent).detail;
-      if (onOpenNode) onOpenNode(nodeId);
+      pushSnapshot();
+      actions.splitNode(nodeId);
     };
 
     window.addEventListener('mindmap:edit', handleEdit);
@@ -224,7 +243,7 @@ function MindmapFlowInner({ context, isItemContext, itemId, onOpenNode }: Mindma
     window.addEventListener('mindmap:set-color', handleSetColor);
     window.addEventListener('mindmap:set-icon', handleSetIcon);
     window.addEventListener('mindmap:set-style', handleSetStyle);
-    window.addEventListener('mindmap:open-node', handleOpenNode);
+    window.addEventListener('mindmap:split', handleSplit);
 
     return () => {
       window.removeEventListener('mindmap:edit', handleEdit);
@@ -236,9 +255,9 @@ function MindmapFlowInner({ context, isItemContext, itemId, onOpenNode }: Mindma
       window.removeEventListener('mindmap:set-color', handleSetColor);
       window.removeEventListener('mindmap:set-icon', handleSetIcon);
       window.removeEventListener('mindmap:set-style', handleSetStyle);
-      window.removeEventListener('mindmap:open-node', handleOpenNode);
+      window.removeEventListener('mindmap:split', handleSplit);
     };
-  }, [actions, contextNodes, selectedNodeId, pushSnapshot, onOpenNode]);
+  }, [actions, contextNodes, selectedNodeId, pushSnapshot]);
 
   // Listen for start-edit events
   useEffect(() => {
@@ -262,6 +281,14 @@ function MindmapFlowInner({ context, isItemContext, itemId, onOpenNode }: Mindma
     []
   );
 
+  // Track selection on click (ensures selectedNodeId is always set for keyboard shortcuts)
+  const onNodeClick = useCallback(
+    (_event: React.MouseEvent, node: Node) => {
+      setSelectedNodeId(node.id);
+    },
+    []
+  );
+
   // Context menu on right-click
   const onNodeContextMenu: NodeMouseHandler = useCallback(
     (event, node) => {
@@ -275,10 +302,57 @@ function MindmapFlowInner({ context, isItemContext, itemId, onOpenNode }: Mindma
     []
   );
 
-  // Close context menu on pane click
+  // Close context menu and clear selection on pane click
   const onPaneClick = useCallback(() => {
     setContextMenu(null);
+    setSelectedNodeId(null);
   }, []);
+
+  // Connection validation: prevent self-connections and cycles
+  const isValidConnectionCheck: IsValidConnection = useCallback(
+    (connection) => {
+      if (connection.source === connection.target) return false;
+      if (!connection.source || !connection.target) return false;
+      return !isDescendant(connection.source, connection.target, contextNodes);
+    },
+    [contextNodes]
+  );
+
+  // Edge creation: drag from source handle to target handle → reparent (with cycle check)
+  const onConnect = useCallback(
+    (connection: Connection) => {
+      if (!connection.source || !connection.target) return;
+      if (connection.source === connection.target) return;
+      if (isDescendant(connection.source, connection.target, contextNodes)) return;
+      pushSnapshot();
+      actions.reparentNode(connection.target, connection.source);
+    },
+    [actions, pushSnapshot, contextNodes]
+  );
+
+  // Add node on edge drop: drag handle to empty space → create child node
+  const onConnectEnd = useCallback(
+    (event: MouseEvent | TouchEvent, connectionState: any) => {
+      if (connectionState.isValid) return;
+      const sourceId = connectionState.fromNode?.id;
+      if (!sourceId) return;
+
+      const clientPos = 'changedTouches' in event
+        ? { x: event.changedTouches[0].clientX, y: event.changedTouches[0].clientY }
+        : { x: (event as MouseEvent).clientX, y: (event as MouseEvent).clientY };
+
+      pushSnapshot();
+      actions.addChild(sourceId).then((newId) => {
+        if (newId && !settings.autoLayout) {
+          const position = screenToFlowPosition(clientPos);
+          actions.updateNode(newId, {
+            metadata: { position: { x: position.x, y: position.y } },
+          });
+        }
+      });
+    },
+    [actions, pushSnapshot, screenToFlowPosition, settings.autoLayout]
+  );
 
   // Sidebar item drop handler
   const handleItemDrop = useCallback(async (e: React.DragEvent) => {
@@ -324,19 +398,35 @@ function MindmapFlowInner({ context, isItemContext, itemId, onOpenNode }: Mindma
         };
 
         if (rectsOverlap(draggedRect, targetRect)) {
-          const currentParentId = contextNodes.find((n) => n.id === draggedNode.id)?.parentId;
-          if (currentParentId !== target.id) {
-            pushSnapshot();
-            actions.reparentNode(draggedNode.id, target.id);
+          const sourceNode = contextNodes.find((n) => n.id === draggedNode.id);
+          const targetNode = contextNodes.find((n) => n.id === target.id);
+          if (sourceNode && targetNode) {
+            setMergeState({ sourceNode, targetNode });
           }
+          // Snap back while modal is open
+          setNodes(layoutedNodes);
           return;
         }
+      }
+
+      // When auto-layout is off, save the dragged position to metadata
+      if (!settings.autoLayout) {
+        const node = contextNodes.find((n) => n.id === draggedNode.id);
+        if (node) {
+          actions.updateNode(draggedNode.id, {
+            metadata: {
+              ...node.metadata,
+              position: { x: draggedNode.position.x, y: draggedNode.position.y },
+            },
+          });
+        }
+        return;
       }
 
       // No overlap - snap back by re-setting layout
       setNodes(layoutedNodes);
     },
-    [getNodes, contextNodes, actions, layoutedNodes, setNodes, pushSnapshot]
+    [getNodes, contextNodes, actions, layoutedNodes, setNodes, pushSnapshot, settings.autoLayout]
   );
 
   // Keyboard shortcuts
@@ -362,9 +452,10 @@ function MindmapFlowInner({ context, isItemContext, itemId, onOpenNode }: Mindma
         return;
       }
 
-      // Don't handle if editing an input
+      // Don't handle if editing an input or in the markdown editor
       const target = e.target as HTMLElement;
       if (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA') return;
+      if (target.closest('.ProseMirror')) return;
 
       // Copy: Ctrl+C
       if ((e.ctrlKey || e.metaKey) && e.key === 'c') {
@@ -484,13 +575,14 @@ function MindmapFlowInner({ context, isItemContext, itemId, onOpenNode }: Mindma
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [selectedNodeId, contextNodes, actions, undo, redo, pushSnapshot]);
 
-  // Apply selection state to nodes
+  // Apply selection state to nodes (only create new objects for changed nodes to avoid full re-render)
   const nodesWithSelection = useMemo(
     () =>
-      nodes.map((n) => ({
-        ...n,
-        selected: n.id === selectedNodeId,
-      })),
+      nodes.map((n) => {
+        const shouldBeSelected = n.selected || n.id === selectedNodeId;
+        if (n.selected === shouldBeSelected) return n;
+        return { ...n, selected: shouldBeSelected };
+      }),
     [nodes, selectedNodeId]
   );
 
@@ -498,6 +590,13 @@ function MindmapFlowInner({ context, isItemContext, itemId, onOpenNode }: Mindma
   const contextMenuNode = contextMenu
     ? contextNodes.find((n) => n.id === contextMenu.nodeId)
     : null;
+
+  // Selected node data for markdown panel
+  const selectedContextNode = selectedNodeId
+    ? contextNodes.find((n) => n.id === selectedNodeId)
+    : null;
+  const ctxWorkspaceId = (contextFromStore || context).workspaceId || '';
+  const ctxProjectId = (contextFromStore || context).projectId || undefined;
 
   // Background variant from settings
   const bgVariant = backgroundVariantFromStyle(settings.backgroundStyle);
@@ -516,16 +615,22 @@ function MindmapFlowInner({ context, isItemContext, itemId, onOpenNode }: Mindma
   }), [settings.edgeStyle, settings.edgeColor, settings.showArrows, settings.edgeAnimated]);
 
   return (
-    <div ref={flowWrapperRef} className="h-full w-full relative" onDragOver={handleItemDragOver} onDrop={handleItemDrop}>
+    <div className="h-full w-full flex">
+    <div ref={flowWrapperRef} className="flex-1 min-w-0 relative" onDragOver={handleItemDragOver} onDrop={handleItemDrop}>
       <ReactFlow
         nodes={nodesWithSelection}
         edges={edges}
         onNodesChange={onNodesChange}
         onEdgesChange={onEdgesChange}
+        onNodeClick={onNodeClick}
         onNodeContextMenu={onNodeContextMenu}
         onNodeDragStop={onNodeDragStop}
         onPaneClick={onPaneClick}
+        onConnect={onConnect}
+        onConnectEnd={onConnectEnd}
+        isValidConnection={isValidConnectionCheck}
         onSelectionChange={onSelectionChange}
+        connectOnClick
         nodeTypes={nodeTypes}
         edgeTypes={edgeTypes}
         defaultEdgeOptions={defaultEdgeOptions}
@@ -598,7 +703,10 @@ function MindmapFlowInner({ context, isItemContext, itemId, onOpenNode }: Mindma
                 Press <kbd className="px-1 bg-zinc-200 rounded text-[10px]">Tab</kbd> or click below
               </p>
               <button
-                onClick={() => actions.addChild(null)}
+                onClick={async () => {
+                  const newId = await actions.addChild(null);
+                  if (newId) setSelectedNodeId(newId);
+                }}
                 className="mt-3 text-sm text-blue-500 hover:underline"
               >
                 Add your first node
@@ -611,7 +719,10 @@ function MindmapFlowInner({ context, isItemContext, itemId, onOpenNode }: Mindma
         {contextNodes.length > 0 && (
           <Panel position="bottom-left">
             <button
-              onClick={() => actions.addChild(null)}
+              onClick={async () => {
+                const newId = await actions.addChild(null);
+                if (newId) setSelectedNodeId(newId);
+              }}
               className="px-4 py-2 bg-white text-zinc-700 rounded-xl shadow-lg border border-zinc-200 hover:bg-zinc-50 transition-colors text-sm font-medium flex items-center gap-2"
               title="Add another root node"
             >
@@ -674,6 +785,35 @@ function MindmapFlowInner({ context, isItemContext, itemId, onOpenNode }: Mindma
           currentStyle={contextMenuNode.metadata?.nodeStyle as string | undefined}
         />
       )}
+    </div>
+
+    {/* Markdown editor side panel */}
+    {selectedContextNode && (
+      <MindmapMarkdownPanel
+        contextNode={selectedContextNode}
+        contextId={context.id}
+        workspaceId={ctxWorkspaceId}
+        projectId={ctxProjectId}
+        allNodes={contextNodes}
+        onClose={() => setSelectedNodeId(null)}
+        onEnsureItem={actions.ensureNodeItem}
+        onEditContent={actions.editContent}
+      />
+    )}
+
+    {/* Merge compare modal */}
+    {mergeState && (
+      <MergeCompareModal
+        sourceNode={mergeState.sourceNode}
+        targetNode={mergeState.targetNode}
+        onMerge={(sourceId, targetId, mergedHtml) => {
+          pushSnapshot();
+          actions.mergeNodes(sourceId, targetId, mergedHtml);
+          setMergeState(null);
+        }}
+        onCancel={() => setMergeState(null)}
+      />
+    )}
     </div>
   );
 }

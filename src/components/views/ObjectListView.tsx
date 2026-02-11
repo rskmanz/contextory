@@ -31,7 +31,7 @@ export const ObjectListView: React.FC<ObjectListViewProps> = ({ object, items, w
     await addItem({
       name: newItemName.trim(),
       objectId: object.id,
-      projectId: workspaceId,
+      projectId: workspaceId || null,
       workspaceId: wsId,
     });
     setNewItemName('');

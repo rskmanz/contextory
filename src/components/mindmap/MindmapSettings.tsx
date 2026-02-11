@@ -20,6 +20,7 @@ export interface MindmapSettingsState {
   defaultNodeStyle: 'card' | 'dot' | 'text';
   panOnScroll: boolean;
   autoFitOnChange: boolean;
+  autoLayout: boolean;
 }
 
 export const DEFAULT_SETTINGS: MindmapSettingsState = {
@@ -38,6 +39,7 @@ export const DEFAULT_SETTINGS: MindmapSettingsState = {
   defaultNodeStyle: 'card',
   panOnScroll: true,
   autoFitOnChange: true,
+  autoLayout: true,
 };
 
 export function backgroundVariantFromStyle(
@@ -214,6 +216,11 @@ function MindmapSettingsPanelInner({ settings, onChange }: MindmapSettingsPanelP
           <div className="space-y-2.5">
             {/* Layout */}
             <div className="text-[10px] font-medium text-zinc-400 uppercase tracking-wider">Layout</div>
+            <Toggle
+              label="Auto-layout"
+              checked={settings.autoLayout}
+              onChange={(v) => update({ autoLayout: v })}
+            />
             <SelectRow
               label="Direction"
               value={settings.layoutDirection}
