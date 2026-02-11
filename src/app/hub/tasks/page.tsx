@@ -2,6 +2,7 @@
 
 import React, { useState } from 'react';
 import { AIChatPanel } from '@/components/AIChatPanel';
+import { HubCard, HubScopeSwitcher } from '@/components/hub';
 
 const MOCK_INBOX_TASKS = [
     { id: 't1', title: 'Brainstorm marketing slogans', status: 'todo', category: 'Creative', origin: 'global' },
@@ -30,47 +31,10 @@ const ALL_TASKS = [...MOCK_INBOX_TASKS, ...MOCK_PROJECT_TASKS_FLAT];
 
 const STATUS_LABELS: Record<string, string> = { 'todo': 'Todo', 'in-progress': 'Active', 'done': 'Done' };
 
-function TaskCard({ task, isSelected, onSelect }: { task: any, isSelected: boolean, onSelect: () => void }) {
-    return (
-        <button
-            onClick={onSelect}
-            className={`text-left p-6 rounded-[2rem] border transition-all relative group flex flex-col justify-between h-[180px] ${isSelected
-                ? 'bg-white border-slate-900 shadow-xl -translate-y-1'
-                : 'bg-white border-zinc-100 hover:border-slate-200 hover:shadow-md'
-                }`}
-        >
-            <div className="space-y-4">
-                <div className="flex items-center justify-between">
-                    <div className={`px-2 py-0.5 rounded text-[8px] font-extrabold uppercase tracking-widest ${task.origin === 'project' ? 'bg-slate-900 text-white' : 'bg-slate-100 text-slate-400'
-                        }`}>
-                        {task.origin === 'project' ? task.projectName : task.origin}
-                    </div>
-                    <div className={`w-2 h-2 rounded-full ${task.status === 'done' ? 'bg-zinc-200' : task.status === 'in-progress' ? 'bg-slate-900 animate-pulse' : 'bg-zinc-100'
-                        }`} />
-                </div>
-                <div className={`text-[15px] font-bold leading-tight line-clamp-2 ${task.status === 'done' ? 'text-zinc-300 line-through' : 'text-slate-900'}`}>
-                    {task.title}
-                </div>
-            </div>
-
-            <div className="mt-auto">
-                <div className="border-t border-zinc-50 pt-3 flex items-center justify-between">
-                    <span className="text-[9px] text-zinc-400 font-bold uppercase tracking-widest truncate max-w-[120px]">{task.category}</span>
-                    <span className="text-[9px] text-zinc-300 font-bold uppercase tracking-widest">{STATUS_LABELS[task.status] || task.status}</span>
-                </div>
-            </div>
-
-            {isSelected && (
-                <div className="absolute -right-2 -top-2 w-6 h-6 bg-slate-900 text-white rounded-full flex items-center justify-center shadow-lg transform rotate-12">
-                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3"><path d="M5 13l4 4L19 7" /></svg>
-                </div>
-            )}
-        </button>
-    );
-}
+const SCOPE_OPTIONS = ['all', 'global', 'projects'] as const;
 
 export default function TasksPage() {
-    const [scope, setScope] = useState<'all' | 'global' | 'projects'>('all');
+    const [scope, setScope] = useState<string>('all');
     const [selectedTaskId, setSelectedTaskId] = useState<string | null>(null);
 
     const filteredTasks = ALL_TASKS.filter(task => {
@@ -81,12 +45,6 @@ export default function TasksPage() {
     });
 
     const selectedTask = ALL_TASKS.find(t => t.id === selectedTaskId);
-
-    const totalCount = ALL_TASKS.length;
-    const completedCount = ALL_TASKS.filter(t => t.status === 'done').length;
-    const activeCount = totalCount - completedCount;
-    const globalCount = MOCK_INBOX_TASKS.length;
-    const progress = Math.round((completedCount / totalCount) * 100);
 
     // Grouping logic for the display
     const globalTasks = filteredTasks.filter(t => t.origin === 'global');
@@ -100,18 +58,11 @@ export default function TasksPage() {
                 {/* Simple Scope Switcher Header */}
                 <div className="px-10 py-6 border-b border-zinc-50 bg-white z-10 sticky top-0">
                     <div className="flex items-center justify-between">
-                        <div className="flex bg-slate-50 p-0.5 rounded-xl border border-zinc-100">
-                            {(['all', 'global', 'projects'] as const).map((s) => (
-                                <button
-                                    key={s}
-                                    onClick={() => { setScope(s); setSelectedTaskId(null); }}
-                                    className={`px-3 py-1 text-[9px] font-bold uppercase tracking-widest rounded-lg transition-all ${scope === s ? 'bg-white text-slate-900 shadow-sm' : 'text-zinc-400 hover:text-zinc-700'
-                                        }`}
-                                >
-                                    {s}
-                                </button>
-                            ))}
-                        </div>
+                        <HubScopeSwitcher
+                            scope={scope}
+                            options={[...SCOPE_OPTIONS]}
+                            onScopeChange={(s) => { setScope(s); setSelectedTaskId(null); }}
+                        />
 
                         <button className="px-5 py-2 bg-slate-900 text-white rounded-xl text-[10px] font-bold uppercase tracking-[0.2em] shadow-lg hover:bg-slate-800 transition-all active:scale-95">
                             + Entry
@@ -132,11 +83,15 @@ export default function TasksPage() {
                                 </div>
                                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
                                     {globalTasks.map((task) => (
-                                        <TaskCard
+                                        <HubCard
                                             key={task.id}
-                                            task={task}
+                                            title={task.title}
+                                            status={task.status}
+                                            statusLabel={STATUS_LABELS[task.status] || task.status}
+                                            category={task.category}
+                                            origin={task.origin}
                                             isSelected={selectedTaskId === task.id}
-                                            onSelect={() => setSelectedTaskId(task.id)}
+                                            onClick={() => setSelectedTaskId(task.id)}
                                         />
                                     ))}
                                 </div>
@@ -156,11 +111,16 @@ export default function TasksPage() {
                                     </div>
                                     <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
                                         {projectTasks.map((task) => (
-                                            <TaskCard
+                                            <HubCard
                                                 key={task.id}
-                                                task={task}
+                                                title={task.title}
+                                                status={task.status}
+                                                statusLabel={STATUS_LABELS[task.status] || task.status}
+                                                category={task.category}
+                                                origin={task.origin}
+                                                projectName={(task as any).projectName}
                                                 isSelected={selectedTaskId === task.id}
-                                                onSelect={() => setSelectedTaskId(task.id)}
+                                                onClick={() => setSelectedTaskId(task.id)}
                                             />
                                         ))}
                                     </div>

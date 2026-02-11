@@ -2,6 +2,7 @@
 
 import React, { useState } from 'react';
 import { AIChatPanel } from '@/components/AIChatPanel';
+import { HubSidebar } from '@/components/hub';
 
 const ROUTING_RULES = [
     {
@@ -67,10 +68,8 @@ export default function RoutingPage() {
     return (
         <div className="flex h-full bg-white overflow-hidden">
             {/* Column 1: Routing Engine Rules */}
-            <div className="w-80 border-r border-zinc-100 flex flex-col bg-white z-20">
-                <div className="h-16 px-8 flex items-center border-b border-zinc-50 shrink-0" />
-
-                <div className="flex-1 overflow-y-auto py-8 px-5 no-scrollbar space-y-2">
+            <HubSidebar width="w-80" className="z-20">
+                <div className="py-8 px-5 space-y-2">
                     <div className="px-3 mb-6">
                         <span className="text-[9px] font-black text-zinc-300 uppercase tracking-[0.2em]">Active Skills</span>
                     </div>
@@ -96,7 +95,7 @@ export default function RoutingPage() {
                         </button>
                     ))}
                 </div>
-            </div>
+            </HubSidebar>
 
             {/* Column 2: Pipeline Visualization & Monitor */}
             <div className="flex-1 flex flex-col bg-white min-w-0 relative">

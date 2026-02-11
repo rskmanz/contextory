@@ -2,6 +2,8 @@
 
 import React, { useState } from 'react';
 import { AIChatPanel } from '@/components/AIChatPanel';
+import { HubCard, HubSidebar, HubTreeView } from '@/components/hub';
+import type { FileNode } from '@/components/hub';
 
 interface ProjectNode {
     id: string;
@@ -12,13 +14,9 @@ interface ProjectNode {
     children?: ProjectNode[];
 }
 
-interface FileNode {
-    id: string;
-    name: string;
-    type: 'folder' | 'file';
+interface ProjectFileNode extends FileNode {
     origin: 'project';
     projectName?: string;
-    children?: FileNode[];
 }
 
 const MOCK_PROJECTS: ProjectNode[] = [
@@ -45,82 +43,22 @@ const PROJECT_TASKS_DATABASE: Record<string, any[]> = {
     ]
 };
 
-const PROJECT_KNOWLEDGE_TREES: Record<string, FileNode[]> = {
+const PROJECT_KNOWLEDGE_TREES: Record<string, ProjectFileNode[]> = {
     'p1': [
         {
             id: 'ap-root', name: 'Architecture', type: 'folder', origin: 'project', projectName: 'AI Platform Strategy', children: [
                 { id: 'pf1-1', name: 'Architecture_Phase_1.md', type: 'file', origin: 'project', projectName: 'AI Platform Strategy' },
-            ]
+            ] as ProjectFileNode[]
         },
     ],
     'p2': [
         {
             id: 'id-root', name: 'Design Specs', type: 'folder', origin: 'project', projectName: 'Info Dashboard Refactor', children: [
                 { id: 'pf2-1', name: 'Design_System_Monochrome.md', type: 'file', origin: 'project', projectName: 'Info Dashboard Refactor' },
-            ]
+            ] as ProjectFileNode[]
         },
     ]
 };
-
-function TaskCard({ task, isSelected, onSelect }: { task: any, isSelected: boolean, onSelect: () => void }) {
-    return (
-        <button
-            onClick={onSelect}
-            className={`text-left p-6 rounded-[2rem] border transition-all h-[180px] flex flex-col justify-between ${isSelected
-                ? 'bg-white border-slate-900 shadow-xl'
-                : 'bg-white border-zinc-100 hover:border-slate-200'
-                }`}
-        >
-            <div className="space-y-4">
-                <div className="px-2 py-0.5 rounded bg-slate-50 text-[8px] font-black text-slate-400 uppercase tracking-widest w-fit">
-                    {task.category}
-                </div>
-                <div className={`text-[15px] font-bold leading-tight line-clamp-2 ${task.status === 'done' ? 'text-zinc-300' : 'text-slate-900'}`}>
-                    {task.title}
-                </div>
-            </div>
-            <div className={`w-1.5 h-1.5 rounded-full ${task.status === 'done' ? 'bg-zinc-200' : 'bg-slate-900'}`} />
-        </button>
-    );
-}
-
-function TreeItem({ node, depth, selectedId, onSelect }: {
-    node: FileNode; depth: number; selectedId: string | null;
-    onSelect: (node: FileNode) => void;
-}) {
-    const [expanded, setExpanded] = useState(depth === 0);
-
-    if (node.type === 'folder') {
-        return (
-            <div className="mb-1">
-                <button
-                    onClick={() => setExpanded(!expanded)}
-                    className="w-full text-left flex items-center gap-2 py-2 hover:bg-zinc-50 rounded transition-colors group text-zinc-500 font-bold"
-                    style={{ paddingLeft: `${depth * 14 + 12}px` }}
-                >
-                    <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" className={`text-zinc-300 transition-transform ${expanded ? 'rotate-90' : ''}`}>
-                        <polyline points="9 18 15 12 9 6" />
-                    </svg>
-                    <span className="text-[10px] uppercase tracking-widest">{node.name}</span>
-                </button>
-                {expanded && node.children?.map((child) => (
-                    <TreeItem key={child.id} node={child} depth={depth + 1} selectedId={selectedId} onSelect={onSelect} />
-                ))}
-            </div>
-        );
-    }
-
-    return (
-        <button
-            onClick={() => onSelect(node)}
-            className={`w-full text-left flex items-center gap-2 py-2 rounded transition-all group ${selectedId === node.id ? 'bg-slate-100 text-slate-900 shadow-sm border border-zinc-100' : 'text-zinc-500 hover:bg-zinc-50'
-                }`}
-            style={{ paddingLeft: `${depth * 14 + 28}px` }}
-        >
-            <span className="text-[12px] truncate">{node.name}</span>
-        </button>
-    );
-}
 
 function ProjectSidebarItem({ node, depth, selectedId, onSelect }: {
     node: ProjectNode; depth: number; selectedId: string | null;
@@ -133,7 +71,7 @@ function ProjectSidebarItem({ node, depth, selectedId, onSelect }: {
         <div className="flex flex-col">
             <button
                 onClick={() => {
-                    if (node.children) setExpanded(!expanded);
+                    if (node.children) setExpanded((prev) => !prev);
                     onSelect(node);
                 }}
                 className={`w-full text-left flex items-center gap-3 py-3.5 rounded-xl transition-all ${isSelected ? 'bg-slate-900 text-white shadow-lg' : 'hover:bg-zinc-50 text-zinc-400'
@@ -158,18 +96,16 @@ export default function ProjectsPage() {
     const [selectedNode, setSelectedNode] = useState<ProjectNode | null>(MOCK_PROJECTS[0]);
     const [activeTab, setActiveTab] = useState<'overview' | 'tasks' | 'knowledge'>('overview');
     const [selectedTaskId, setSelectedTaskId] = useState<string | null>(null);
-    const [selectedFile, setSelectedFile] = useState<FileNode | null>(null);
+    const [selectedFile, setSelectedFile] = useState<ProjectFileNode | null>(null);
 
     const projectTasks = selectedNode ? (PROJECT_TASKS_DATABASE[selectedNode.id] || []) : [];
     const knowledgeTree = selectedNode ? (PROJECT_KNOWLEDGE_TREES[selectedNode.id] || []) : [];
-    const selectedTask = projectTasks.find(t => t.id === selectedTaskId);
 
     return (
         <div className="flex h-full bg-white overflow-hidden">
             {/* Column 1: Project Explorer (Minimal labels only) */}
-            <div className="w-64 border-r border-zinc-100 bg-white flex flex-col z-30">
-                <div className="h-16 border-b border-zinc-50 bg-white shrink-0" />
-                <div className="flex-1 overflow-y-auto py-8 px-4 no-scrollbar space-y-1">
+            <HubSidebar width="w-64" className="z-30">
+                <div className="py-8 px-4 space-y-1">
                     <div className="px-4 mb-4">
                         <span className="text-[9px] font-black text-zinc-300 uppercase tracking-[0.2em]">Projects</span>
                     </div>
@@ -183,24 +119,19 @@ export default function ProjectsPage() {
                         />
                     ))}
                 </div>
-            </div>
+            </HubSidebar>
 
             {/* Column 2 (Dynamic): Sub-Explorer */}
             {activeTab === 'knowledge' && (
-                <div className="w-64 border-r border-zinc-100 flex flex-col bg-white z-20">
-                    <div className="h-16 border-b border-zinc-50" />
-                    <div className="flex-1 overflow-y-auto py-8 px-4 no-scrollbar underline-none">
-                        {knowledgeTree.map((node) => (
-                            <TreeItem
-                                key={node.id}
-                                node={node}
-                                depth={0}
-                                selectedId={selectedFile?.id || null}
-                                onSelect={(n) => setSelectedFile(n)}
-                            />
-                        ))}
+                <HubSidebar width="w-64" className="z-20">
+                    <div className="py-8 px-4">
+                        <HubTreeView
+                            nodes={knowledgeTree}
+                            selectedId={selectedFile?.id ?? null}
+                            onSelect={(n) => setSelectedFile(n as ProjectFileNode)}
+                        />
                     </div>
-                </div>
+                </HubSidebar>
             )}
 
             {/* Column 3: Main Content Workspace */}
@@ -246,11 +177,15 @@ export default function ProjectsPage() {
                                 <div className="h-full overflow-y-auto p-16 bg-white no-scrollbar">
                                     <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-2 xl:grid-cols-2 gap-8">
                                         {projectTasks.map((task) => (
-                                            <TaskCard
+                                            <HubCard
                                                 key={task.id}
-                                                task={task}
+                                                title={task.title}
+                                                status={task.status}
+                                                category={task.category}
+                                                origin={task.origin}
+                                                projectName={task.projectName}
                                                 isSelected={selectedTaskId === task.id}
-                                                onSelect={() => setSelectedTaskId(task.id)}
+                                                onClick={() => setSelectedTaskId(task.id)}
                                             />
                                         ))}
                                     </div>

@@ -2,28 +2,26 @@
 
 import React, { useState } from 'react';
 import { AIChatPanel } from '@/components/AIChatPanel';
+import { HubSidebar, HubTreeView } from '@/components/hub';
+import type { FileNode } from '@/components/hub';
 
-interface FileNode {
-    id: string;
-    name: string;
-    type: 'folder' | 'file';
+interface KnowledgeFileNode extends FileNode {
     origin: 'global' | 'project';
     projectName?: string;
-    children?: FileNode[];
 }
 
-const DATA_TREES: Record<string, FileNode[]> = {
+const DATA_TREES: Record<string, KnowledgeFileNode[]> = {
     'global': [
         {
             id: 'g1', name: 'General Ideas', type: 'folder', origin: 'global', children: [
                 { id: 'f1-1', name: 'App_Concepts.md', type: 'file', origin: 'global' },
                 { id: 'f1-2', name: 'Market_Trends.md', type: 'file', origin: 'global' },
-            ]
+            ] as KnowledgeFileNode[]
         },
         {
             id: 'g2', name: 'Personal Memos', type: 'folder', origin: 'global', children: [
                 { id: 'f2-1', name: 'Morning_Reflection.md', type: 'file', origin: 'global' },
-            ]
+            ] as KnowledgeFileNode[]
         },
     ],
     'ap': [
@@ -31,14 +29,14 @@ const DATA_TREES: Record<string, FileNode[]> = {
             id: 'ap-root', name: 'Architecture', type: 'folder', origin: 'project', projectName: 'AI Platform Strategy', children: [
                 { id: 'pf1-1', name: 'Architecture_Phase_1.md', type: 'file', origin: 'project', projectName: 'AI Platform Strategy' },
                 { id: 'pf1-2', name: 'Vector_DB_Schema.md', type: 'file', origin: 'project', projectName: 'AI Platform Strategy' },
-            ]
+            ] as KnowledgeFileNode[]
         },
     ],
     'id': [
         {
             id: 'id-root', name: 'Design Specs', type: 'folder', origin: 'project', projectName: 'Info Dashboard Refactor', children: [
                 { id: 'pf2-1', name: 'Design_System_Monochrome.md', type: 'file', origin: 'project', projectName: 'Info Dashboard Refactor' },
-            ]
+            ] as KnowledgeFileNode[]
         },
     ],
 };
@@ -48,58 +46,17 @@ const PROJECTS = [
     { id: 'id', name: 'Info Dashboard Refactor' },
 ];
 
-function TreeItem({ node, depth, selectedId, onSelect }: {
-    node: FileNode; depth: number; selectedId: string | null;
-    onSelect: (node: FileNode) => void;
-}) {
-    const [expanded, setExpanded] = useState(depth === 0);
-
-    if (node.type === 'folder') {
-        return (
-            <div className="mb-1">
-                <button
-                    onClick={() => setExpanded(!expanded)}
-                    className="w-full text-left flex items-center gap-2 py-2 hover:bg-zinc-50 rounded transition-colors group text-zinc-500 font-bold"
-                    style={{ paddingLeft: `${depth * 14 + 12}px` }}
-                >
-                    <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" className={`text-zinc-300 transition-transform ${expanded ? 'rotate-90' : ''}`}>
-                        <polyline points="9 18 15 12 9 6" />
-                    </svg>
-                    <span className="text-[10px] uppercase tracking-[0.2em]">{node.name}</span>
-                </button>
-                {expanded && node.children?.map((child) => (
-                    <TreeItem key={child.id} node={child} depth={depth + 1} selectedId={selectedId} onSelect={onSelect} />
-                ))}
-            </div>
-        );
-    }
-
-    return (
-        <button
-            onClick={() => onSelect(node)}
-            className={`w-full text-left flex items-center gap-2 py-2.5 rounded transition-all group ${selectedId === node.id ? 'bg-slate-100 text-slate-900 border border-zinc-100 shadow-sm' : 'text-zinc-500 hover:bg-zinc-50'
-                }`}
-            style={{ paddingLeft: `${depth * 14 + 28}px` }}
-        >
-            <div className="w-1 h-1 rounded-full bg-slate-300 group-hover:bg-slate-900 shrink-0" />
-            <span className="text-[12px] font-medium truncate flex-1 min-w-0">{node.name}</span>
-        </button>
-    );
-}
-
 export default function KnowledgePage() {
     const [selectedContext, setSelectedContext] = useState<string>('global');
-    const [selectedFile, setSelectedFile] = useState<FileNode | null>(null);
+    const [selectedFile, setSelectedFile] = useState<KnowledgeFileNode | null>(null);
 
     const activeTree = DATA_TREES[selectedContext] || [];
 
     return (
         <div className="flex h-full bg-white overflow-hidden">
             {/* Column 1: Primary Context SIDEBAR (Minimal labels only) */}
-            <div className="w-64 border-r border-zinc-100 flex flex-col bg-white z-20">
-                <div className="h-16 px-8 flex items-center border-b border-zinc-50" />
-
-                <div className="flex-1 overflow-y-auto pt-8 px-4 no-scrollbar space-y-1">
+            <HubSidebar width="w-64" className="z-20">
+                <div className="pt-8 px-4 space-y-1">
                     <button
                         onClick={() => { setSelectedContext('global'); setSelectedFile(null); }}
                         className={`w-full text-left px-4 py-3.5 rounded-xl transition-all ${selectedContext === 'global' ? 'bg-slate-900 text-white shadow-lg' : 'text-zinc-400 hover:text-zinc-900 hover:bg-zinc-50'
@@ -126,28 +83,18 @@ export default function KnowledgePage() {
                         </button>
                     ))}
                 </div>
-            </div>
+            </HubSidebar>
 
             {/* Column 2: Secondary Explorer (The File Tree) */}
-            <div className="w-64 border-r border-zinc-100 flex flex-col bg-white z-10">
-                <div className="h-16 px-8 flex items-center border-b border-zinc-50" />
-                <div className="flex-1 overflow-y-auto py-8 px-4 no-scrollbar">
-                    {activeTree.map((node) => (
-                        <TreeItem
-                            key={node.id}
-                            node={node}
-                            depth={0}
-                            selectedId={selectedFile?.id || null}
-                            onSelect={(node) => setSelectedFile(node)}
-                        />
-                    ))}
-                    {activeTree.length === 0 && (
-                        <div className="py-10 text-center text-[10px] text-zinc-300 font-bold uppercase tracking-widest opacity-50 px-4">
-                            Empty Context
-                        </div>
-                    )}
+            <HubSidebar width="w-64" className="z-10">
+                <div className="py-8 px-4">
+                    <HubTreeView
+                        nodes={activeTree}
+                        selectedId={selectedFile?.id ?? null}
+                        onSelect={(node) => setSelectedFile(node as KnowledgeFileNode)}
+                    />
                 </div>
-            </div>
+            </HubSidebar>
 
             {/* Column 3: Main Workspace Content */}
             <div className="flex-1 flex flex-col bg-white overflow-hidden relative min-w-0">

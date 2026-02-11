@@ -178,6 +178,30 @@ export interface Workflow {
   updatedAt: string;
 }
 
+// Hub Routing Types
+export interface RoutingRule {
+  id: string;
+  name: string;
+  tag: string;
+  description: string;
+  pipeline: { step: string; label: string }[];
+  outputTarget: 'knowledge' | 'tasks' | 'both';
+  status: 'active' | 'standby';
+  scope: ObjectScope;
+  workspaceId?: string;
+  projectId?: string;
+}
+
+export interface RoutingLog {
+  id: string;
+  routingRuleId: string;
+  sourceItemId: string;
+  outputItemIds: string[];
+  target: 'knowledge' | 'tasks';
+  status: 'processing' | 'completed' | 'failed';
+  createdAt: string;
+}
+
 // Field types for object schema definition
 export const FIELD_TYPES = ['text', 'number', 'select', 'multiSelect', 'date', 'checkbox', 'url', 'relation'] as const;
 export type FieldType = typeof FIELD_TYPES[number];

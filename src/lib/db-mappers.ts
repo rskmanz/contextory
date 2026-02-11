@@ -99,3 +99,30 @@ export function connectionFromDb(row: Record<string, unknown>) {
     projectId: row.project_id,
   };
 }
+
+export function routingRuleFromDb(row: Record<string, unknown>) {
+  return {
+    id: row.id,
+    name: row.name,
+    tag: row.tag,
+    description: row.description ?? '',
+    pipeline: row.pipeline ?? [],
+    outputTarget: row.output_target ?? 'knowledge',
+    status: row.status ?? 'active',
+    scope: row.scope ?? 'global',
+    workspaceId: row.workspace_id ?? null,
+    projectId: row.project_id ?? null,
+  };
+}
+
+export function routingLogFromDb(row: Record<string, unknown>) {
+  return {
+    id: row.id,
+    routingRuleId: row.routing_rule_id,
+    sourceItemId: row.source_item_id,
+    outputItemIds: row.output_item_ids ?? [],
+    target: row.target,
+    status: row.status,
+    createdAt: row.created_at,
+  };
+}
