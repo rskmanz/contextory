@@ -6,10 +6,17 @@ import { usePathname } from 'next/navigation';
 
 const NAV_ITEMS = [
     {
-        href: '/hub/ideas', label: 'Ideas', icon: (
+        href: '/hub/ideas', label: 'New', icon: (
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
                 <path d="M9 18h6" /><path d="M10 22h4" />
                 <path d="M12 2a7 7 0 0 1 4 12.9V17a1 1 0 0 1-1 1h-6a1 1 0 0 1-1-1v-2.1A7 7 0 0 1 12 2z" />
+            </svg>
+        )
+    },
+    {
+        href: '/hub/routing', label: 'Routing', icon: (
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M22 12h-4l-3 9L9 3l-3 9H2" />
             </svg>
         )
     },
