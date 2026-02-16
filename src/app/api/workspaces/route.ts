@@ -10,7 +10,7 @@ export async function GET(request: NextRequest) {
     const queryClient = createServiceClient();
 
     let query = queryClient
-      .from('workspaces')
+      .from('projects')
       .select('*')
       .order('created_at', { ascending: true });
 
@@ -53,7 +53,7 @@ export async function POST(request: NextRequest) {
     };
 
     const { data, error: dbError } = await queryClient
-      .from('workspaces')
+      .from('projects')
       .insert(newWorkspace)
       .select()
       .single();

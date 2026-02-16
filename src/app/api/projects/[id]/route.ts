@@ -14,7 +14,7 @@ export async function GET(
     const queryClient = createServiceClient();
 
     let query = queryClient
-      .from('projects')
+      .from('workspaces')
       .select('*')
       .eq('id', id);
 
@@ -60,7 +60,7 @@ export async function PUT(
     dbUpdates.updated_at = new Date().toISOString();
 
     const { data, error: dbError } = await queryClient
-      .from('projects')
+      .from('workspaces')
       .update(dbUpdates)
       .eq('id', id)
       .eq('user_id', auth.userId)
@@ -91,7 +91,7 @@ export async function DELETE(
     const queryClient = createServiceClient();
 
     const { error: dbError } = await queryClient
-      .from('projects')
+      .from('workspaces')
       .delete()
       .eq('id', id)
       .eq('user_id', auth.userId);

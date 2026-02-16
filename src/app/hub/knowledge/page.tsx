@@ -1,145 +1,159 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useState, useMemo, useCallback } from 'react';
 import { AIChatPanel } from '@/components/AIChatPanel';
-import { HubSidebar, HubTreeView } from '@/components/hub';
+import { HubLoadingState, KnowledgeContextSidebar, KnowledgeTreeSidebar, KnowledgeEditor, GitHubSyncPanel } from '@/components/hub';
 import type { FileNode } from '@/components/hub';
-
-interface KnowledgeFileNode extends FileNode {
-    origin: 'global' | 'project';
-    projectName?: string;
-}
-
-const DATA_TREES: Record<string, KnowledgeFileNode[]> = {
-    'global': [
-        {
-            id: 'g1', name: 'General Ideas', type: 'folder', origin: 'global', children: [
-                { id: 'f1-1', name: 'App_Concepts.md', type: 'file', origin: 'global' },
-                { id: 'f1-2', name: 'Market_Trends.md', type: 'file', origin: 'global' },
-            ] as KnowledgeFileNode[]
-        },
-        {
-            id: 'g2', name: 'Personal Memos', type: 'folder', origin: 'global', children: [
-                { id: 'f2-1', name: 'Morning_Reflection.md', type: 'file', origin: 'global' },
-            ] as KnowledgeFileNode[]
-        },
-    ],
-    'ap': [
-        {
-            id: 'ap-root', name: 'Architecture', type: 'folder', origin: 'project', projectName: 'AI Platform Strategy', children: [
-                { id: 'pf1-1', name: 'Architecture_Phase_1.md', type: 'file', origin: 'project', projectName: 'AI Platform Strategy' },
-                { id: 'pf1-2', name: 'Vector_DB_Schema.md', type: 'file', origin: 'project', projectName: 'AI Platform Strategy' },
-            ] as KnowledgeFileNode[]
-        },
-    ],
-    'id': [
-        {
-            id: 'id-root', name: 'Design Specs', type: 'folder', origin: 'project', projectName: 'Info Dashboard Refactor', children: [
-                { id: 'pf2-1', name: 'Design_System_Monochrome.md', type: 'file', origin: 'project', projectName: 'Info Dashboard Refactor' },
-            ] as KnowledgeFileNode[]
-        },
-    ],
-};
-
-const PROJECTS = [
-    { id: 'ap', name: 'AI Platform Strategy' },
-    { id: 'id', name: 'Info Dashboard Refactor' },
-];
+import { useStore } from '@/lib/store';
+import { useHubObjects } from '@/lib/use-hub-objects';
 
 export default function KnowledgePage() {
-    const [selectedContext, setSelectedContext] = useState<string>('global');
-    const [selectedFile, setSelectedFile] = useState<KnowledgeFileNode | null>(null);
+  const { knowledgeObjectId, isReady } = useHubObjects();
+  const items = useStore(s => s.items);
+  const workspaces = useStore(s => s.workspaces);
+  const addItem = useStore(s => s.addItem);
+  const addWorkspace = useStore(s => s.addWorkspace);
+  const updateWorkspace = useStore(s => s.updateWorkspace);
+  const deleteWorkspace = useStore(s => s.deleteWorkspace);
 
-    const activeTree = DATA_TREES[selectedContext] || [];
+  const [selectedContext, setSelectedContext] = useState<string>('global');
+  const [selectedFile, setSelectedFile] = useState<FileNode | null>(null);
 
-    return (
-        <div className="flex h-full bg-white overflow-hidden">
-            {/* Column 1: Primary Context SIDEBAR (Minimal labels only) */}
-            <HubSidebar width="w-64" className="z-20">
-                <div className="pt-8 px-4 space-y-1">
-                    <button
-                        onClick={() => { setSelectedContext('global'); setSelectedFile(null); }}
-                        className={`w-full text-left px-4 py-3.5 rounded-xl transition-all ${selectedContext === 'global' ? 'bg-slate-900 text-white shadow-lg' : 'text-zinc-400 hover:text-zinc-900 hover:bg-zinc-50'
-                            }`}
-                    >
-                        <span className="text-[11px] font-black uppercase tracking-[0.3em]">Global</span>
-                    </button>
+  // Build tree data from real items grouped by folder
+  const treesPerContext = useMemo(() => {
+    if (!knowledgeObjectId) return {} as Record<string, FileNode[]>;
 
-                    <div className="h-px bg-zinc-50 my-6 mx-4" />
+    const knowledgeItems = items.filter(i => i.objectId === knowledgeObjectId);
+    const result: Record<string, FileNode[]> = { global: [] };
 
-                    <div className="px-4 mb-4">
-                        <span className="text-[9px] font-black text-zinc-300 uppercase tracking-[0.2em]">Projects</span>
-                    </div>
+    for (const ws of workspaces) {
+      result[ws.id] = [];
+    }
 
-                    {/* Project Triggers */}
-                    {PROJECTS.map(p => (
-                        <button
-                            key={p.id}
-                            onClick={() => { setSelectedContext(p.id); setSelectedFile(null); }}
-                            className={`w-full text-left px-4 py-3.5 rounded-xl transition-all ${selectedContext === p.id ? 'bg-slate-900 text-white shadow-lg' : 'text-zinc-400 hover:text-zinc-900 hover:bg-zinc-50'
-                                }`}
-                        >
-                            <span className="text-[11px] font-black uppercase tracking-[0.3em] truncate block">{p.name}</span>
-                        </button>
-                    ))}
-                </div>
-            </HubSidebar>
+    for (const item of knowledgeItems) {
+      const origin = (item.fieldValues?.origin as string) || 'global';
+      const folder = (item.fieldValues?.folder as string) || 'Unsorted';
+      const projectName = (item.fieldValues?.projectName as string) || '';
 
-            {/* Column 2: Secondary Explorer (The File Tree) */}
-            <HubSidebar width="w-64" className="z-10">
-                <div className="py-8 px-4">
-                    <HubTreeView
-                        nodes={activeTree}
-                        selectedId={selectedFile?.id ?? null}
-                        onSelect={(node) => setSelectedFile(node as KnowledgeFileNode)}
-                    />
-                </div>
-            </HubSidebar>
+      let contextKey = 'global';
+      if (origin === 'project') {
+        if (projectName) {
+          const ws = workspaces.find(w => w.name === projectName);
+          if (ws) {
+            contextKey = ws.id;
+          } else {
+            continue; // project item with no matching workspace — skip, don't show in global
+          }
+        } else {
+          continue; // project item with no project name — skip
+        }
+      }
 
-            {/* Column 3: Main Workspace Content */}
-            <div className="flex-1 flex flex-col bg-white overflow-hidden relative min-w-0">
-                <div className="h-16 px-10 flex items-center justify-between border-b border-zinc-50 bg-white sticky top-0 z-10 shrink-0">
-                    {selectedFile && (
-                        <div className="flex items-center gap-6">
-                            <span className="text-[10px] text-zinc-300 uppercase font-black tracking-[0.3em]">
-                                {selectedFile.projectName || 'Global'}
-                            </span>
-                        </div>
-                    )}
-                    <div className="flex-1" />
-                    {selectedFile && (
-                        <button className="px-5 py-2 bg-slate-900 text-white text-[10px] font-bold rounded-xl hover:bg-slate-800 transition-all uppercase tracking-[0.2em] shadow-lg active:scale-95">
-                            Commit
-                        </button>
-                    )}
-                </div>
+      if (!result[contextKey]) {
+        result[contextKey] = [];
+      }
 
-                <div className="flex-1 overflow-hidden relative">
-                    {selectedFile ? (
-                        <div className="h-full flex flex-col bg-white p-16 overflow-y-auto no-scrollbar">
-                            <div className="max-w-2xl mx-auto w-full space-y-12">
-                                <input
-                                    className="w-full text-4xl font-extrabold text-slate-900 focus:outline-none placeholder-zinc-100 tracking-tighter"
-                                    defaultValue={selectedFile.name.replace('.md', '')}
-                                />
-                                <div className="border-t border-zinc-50 pt-12">
-                                    <textarea
-                                        className="w-full h-[600px] text-[16px] text-slate-600 focus:outline-none resize-none bg-transparent font-sans leading-relaxed placeholder-zinc-200"
-                                        defaultValue={`# ${selectedFile.name}\n\nStrategic intelligence asset for ${selectedFile.projectName || 'Global Archive'}. Documenting execution parameters and architectural constraints.`}
-                                    />
-                                </div>
-                            </div>
-                        </div>
-                    ) : (
-                        <div className="h-full flex items-center justify-center opacity-10">
-                            <div className="w-1.5 h-1.5 rounded-full bg-slate-900 animate-pulse" />
-                        </div>
-                    )}
-                </div>
-            </div>
+      let folderNode = result[contextKey].find(n => n.name === folder && n.type === 'folder');
+      if (!folderNode) {
+        folderNode = { id: `folder-${contextKey}-${folder}`, name: folder, type: 'folder', children: [] };
+        result[contextKey].push(folderNode);
+      }
 
-            {/* Column 4: Unified AI Chat */}
-            <AIChatPanel />
+      folderNode.children = folderNode.children || [];
+      folderNode.children.push({
+        id: item.id,
+        name: item.name,
+        type: 'file',
+      });
+    }
+
+    return result;
+  }, [items, knowledgeObjectId, workspaces]);
+
+  const activeTree = treesPerContext[selectedContext] || [];
+
+  const selectedItem = useMemo(() => {
+    if (!selectedFile || selectedFile.type === 'folder') return null;
+    return items.find(i => i.id === selectedFile.id) ?? null;
+  }, [selectedFile, items]);
+
+  const contextLabel = selectedContext === 'global'
+    ? 'Global'
+    : (workspaces.find(w => w.id === selectedContext)?.name || 'Project');
+
+  const handleCreateProject = useCallback(async () => {
+    await addWorkspace({ name: 'New Project', icon: '', gradient: '', category: '' });
+  }, [addWorkspace]);
+
+  const handleRenameProject = useCallback(async (id: string, name: string) => {
+    await updateWorkspace(id, { name });
+  }, [updateWorkspace]);
+
+  const handleDeleteProject = useCallback(async (id: string) => {
+    await deleteWorkspace(id);
+    if (selectedContext === id) {
+      setSelectedContext('global');
+      setSelectedFile(null);
+    }
+  }, [deleteWorkspace, selectedContext]);
+
+  const handleAddDocument = async () => {
+    if (!knowledgeObjectId) return;
+
+    const isProject = selectedContext !== 'global';
+    const ws = isProject ? workspaces.find(w => w.id === selectedContext) : null;
+
+    const newId = await addItem({
+      objectId: knowledgeObjectId,
+      name: 'Untitled Document',
+      projectId: null,
+      fieldValues: {
+        folder: 'Unsorted',
+        origin: isProject ? 'project' : 'global',
+        ...(ws ? { projectName: ws.name } : {}),
+      },
+    });
+
+    setSelectedFile({ id: newId, name: 'Untitled Document', type: 'file' });
+  };
+
+  if (!isReady) {
+    return <HubLoadingState message="Loading knowledge" />;
+  }
+
+  return (
+    <div className="flex h-full bg-white overflow-hidden">
+      <KnowledgeContextSidebar
+        workspaces={workspaces}
+        selectedContext={selectedContext}
+        onSelectContext={(ctx) => { setSelectedContext(ctx); setSelectedFile(null); }}
+        onCreateProject={handleCreateProject}
+        onRenameProject={handleRenameProject}
+        onDeleteProject={handleDeleteProject}
+      />
+      <KnowledgeTreeSidebar
+        tree={activeTree}
+        selectedFileId={selectedFile?.id ?? null}
+        onSelectFile={setSelectedFile}
+        onAddDocument={handleAddDocument}
+      />
+      <div className="flex-1 flex flex-col min-w-0">
+        {/* GitHub Sync Header */}
+        <div className="h-12 px-6 flex items-center justify-between border-b border-zinc-50 bg-white shrink-0 relative">
+          <span className="text-[10px] font-bold text-zinc-400 uppercase tracking-[0.2em]">
+            {contextLabel}
+          </span>
+          <GitHubSyncPanel workspaceId={selectedContext} contextLabel={contextLabel} />
         </div>
-    );
+        <div className="flex-1 min-h-0">
+          <KnowledgeEditor
+            selectedItem={selectedItem}
+            contextLabel={contextLabel}
+            showCommitButton={true}
+          />
+        </div>
+      </div>
+      <AIChatPanel />
+    </div>
+  );
 }

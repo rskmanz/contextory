@@ -55,7 +55,7 @@ export async function POST(request: NextRequest) {
 
     // Upsert each entity type with user_id
     if (body.projects?.length) {
-      await queryClient.from('workspaces').upsert(
+      await queryClient.from('projects').upsert(
         body.projects.map((p: Record<string, unknown>) => ({
           id: p.id,
           user_id: auth.userId,
@@ -69,7 +69,7 @@ export async function POST(request: NextRequest) {
     }
 
     if (body.workspaces?.length) {
-      await queryClient.from('projects').upsert(
+      await queryClient.from('workspaces').upsert(
         body.workspaces.map((w: Record<string, unknown>) => ({
           id: w.id,
           user_id: auth.userId,

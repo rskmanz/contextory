@@ -1,210 +1,184 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useState, useMemo, useCallback } from 'react';
 import { AIChatPanel } from '@/components/AIChatPanel';
-import { HubCard, HubScopeSwitcher } from '@/components/hub';
-
-const MOCK_INBOX_TASKS = [
-    { id: 't1', title: 'Brainstorm marketing slogans', status: 'todo', category: 'Creative', origin: 'global' },
-    { id: 't2', title: 'Research competitors', status: 'in-progress', category: 'Research', origin: 'global' },
-    { id: 't5', title: 'Draft investor deck', status: 'todo', category: 'Finance', origin: 'global' },
-];
-
-const MOCK_PROJECT_TASKS_FLAT = [
-    // AI Platform Strategy
-    { id: 'ap-1', title: 'Auth Service Implementation', status: 'todo', category: 'Development', origin: 'project', projectName: 'AI Platform Strategy' },
-    { id: 'ap-2', title: 'Vector indexing benchmark', status: 'in-progress', category: 'Research', origin: 'project', projectName: 'AI Platform Strategy' },
-
-    // Info Dashboard Refactor
-    { id: 'id-1', title: 'Bento Grid Board UI', status: 'done', category: 'UI/UX', origin: 'project', projectName: 'Info Dashboard Refactor' },
-    { id: 'id-2', title: 'Modular Sidebar Logic', status: 'in-progress', category: 'Architecture', origin: 'project', projectName: 'Info Dashboard Refactor' },
-
-    // Personal Portfolio
-    { id: 'pp-1', title: 'Finalize gallery layout', status: 'todo', category: 'Design', origin: 'project', projectName: 'Personal Portfolio' },
-    { id: 'pp-2', title: 'Three.js interaction test', status: 'todo', category: 'Frontend', origin: 'project', projectName: 'Personal Portfolio' },
-
-    // Marketing Campaign
-    { id: 'mc-1', title: 'Social media asset audit', status: 'in-progress', category: 'Content', origin: 'project', projectName: 'Marketing Campaign' },
-];
-
-const ALL_TASKS = [...MOCK_INBOX_TASKS, ...MOCK_PROJECT_TASKS_FLAT];
-
-const STATUS_LABELS: Record<string, string> = { 'todo': 'Todo', 'in-progress': 'Active', 'done': 'Done' };
+import { HubLoadingState, HubScopeSwitcher, TaskBoard, TaskTable, TaskDetailSidebar } from '@/components/hub';
+import { useStore } from '@/lib/store';
+import { useHubObjects } from '@/lib/use-hub-objects';
 
 const SCOPE_OPTIONS = ['all', 'global', 'projects'] as const;
 
 export default function TasksPage() {
-    const [scope, setScope] = useState<string>('all');
-    const [selectedTaskId, setSelectedTaskId] = useState<string | null>(null);
+  const { tasksObjectId, isReady } = useHubObjects();
+  const items = useStore(s => s.items);
+  const addItem = useStore(s => s.addItem);
+  const updateItem = useStore(s => s.updateItem);
+  const deleteItem = useStore(s => s.deleteItem);
+  const addWorkspace = useStore(s => s.addWorkspace);
+  const updateWorkspace = useStore(s => s.updateWorkspace);
+  const deleteWorkspace = useStore(s => s.deleteWorkspace);
+  const workspaces = useStore(s => s.workspaces);
 
-    const filteredTasks = ALL_TASKS.filter(task => {
-        if (scope === 'all') return true;
-        if (scope === 'global') return task.origin === 'global';
-        if (scope === 'projects') return task.origin === 'project';
-        return true;
+  const [scope, setScope] = useState<string>('all');
+  const [viewMode, setViewMode] = useState<'grid' | 'table'>('grid');
+  const [selectedTaskId, setSelectedTaskId] = useState<string | null>(null);
+
+  const allTasks = useMemo(() => {
+    if (!tasksObjectId) return [];
+    return items
+      .filter(i => i.objectId === tasksObjectId)
+      .map(item => ({
+        id: item.id,
+        title: item.name,
+        status: (item.fieldValues?.status as string) || 'todo',
+        category: (item.fieldValues?.category as string) || '',
+        origin: (item.fieldValues?.origin as string) || 'global',
+        projectName: (item.fieldValues?.projectName as string) || '',
+        priority: (item.fieldValues?.priority as string) || '',
+        dueDate: (item.fieldValues?.dueDate as string) || '',
+      }));
+  }, [items, tasksObjectId]);
+
+  const selectedTask = allTasks.find(t => t.id === selectedTaskId) ?? null;
+
+  const handleAddTask = async (projectName?: string) => {
+    if (!tasksObjectId) return;
+    const isProject = !!projectName;
+    const newId = await addItem({
+      objectId: tasksObjectId,
+      name: 'New Task',
+      projectId: null,
+      fieldValues: {
+        status: 'todo',
+        origin: isProject ? 'project' : 'global',
+        ...(isProject ? { projectName } : {}),
+      },
     });
+    // Auto-select the new task so sidebar opens for editing
+    setSelectedTaskId(newId);
+  };
 
-    const selectedTask = ALL_TASKS.find(t => t.id === selectedTaskId);
+  const handleDeleteTask = async (id: string) => {
+    await deleteItem(id);
+    if (selectedTaskId === id) {
+      setSelectedTaskId(null);
+    }
+  };
 
-    // Grouping logic for the display
-    const globalTasks = filteredTasks.filter(t => t.origin === 'global');
-    const projectNames = Array.from(new Set(filteredTasks.filter(t => t.origin === 'project').map(t => (t as any).projectName)));
+  const handleStatusChange = useCallback(async (id: string, newStatus: string) => {
+    const item = items.find(i => i.id === id);
+    if (!item) return;
+    await updateItem(id, {
+      fieldValues: {
+        ...((item.fieldValues as Record<string, unknown>) || {}),
+        status: newStatus,
+      },
+    });
+  }, [items, updateItem]);
 
-    return (
-        <div className="flex h-full bg-white relative overflow-hidden">
-            {/* Main Content Area */}
-            <div className={`flex-1 flex flex-col min-w-0 bg-white transition-all duration-300 ${selectedTaskId ? 'pr-[400px]' : ''}`}>
+  const handleCreateProject = useCallback(async () => {
+    await addWorkspace({ name: 'New Project', icon: '', gradient: '', category: '' });
+  }, [addWorkspace]);
 
-                {/* Simple Scope Switcher Header */}
-                <div className="px-10 py-6 border-b border-zinc-50 bg-white z-10 sticky top-0">
-                    <div className="flex items-center justify-between">
-                        <HubScopeSwitcher
-                            scope={scope}
-                            options={[...SCOPE_OPTIONS]}
-                            onScopeChange={(s) => { setScope(s); setSelectedTaskId(null); }}
-                        />
+  const handleRenameProject = useCallback(async (projectName: string, newName: string) => {
+    const ws = workspaces.find(w => w.name === projectName);
+    if (ws) {
+      await updateWorkspace(ws.id, { name: newName });
+    }
+  }, [updateWorkspace, workspaces]);
 
-                        <button className="px-5 py-2 bg-slate-900 text-white rounded-xl text-[10px] font-bold uppercase tracking-[0.2em] shadow-lg hover:bg-slate-800 transition-all active:scale-95">
-                            + Entry
-                        </button>
-                    </div>
-                </div>
+  const handleDeleteProject = useCallback(async (projectName: string) => {
+    const ws = workspaces.find(w => w.name === projectName);
+    if (ws) {
+      await deleteWorkspace(ws.id);
+    }
+  }, [deleteWorkspace, workspaces]);
 
-                {/* Categorized Bento Grid Task Board */}
-                <div className="flex-1 overflow-y-auto px-10 py-10 bg-zinc-50/20 no-scrollbar">
-                    <div className="space-y-16">
-                        {/* Global Section */}
-                        {globalTasks.length > 0 && (
-                            <div className="space-y-6">
-                                <div className="flex items-center gap-3 px-2">
-                                    <div className="w-1.5 h-6 bg-slate-900 rounded-full" />
-                                    <h2 className="text-[13px] font-extrabold text-slate-900 uppercase tracking-[0.2em]">Global Inbox</h2>
-                                    <span className="text-[10px] font-bold text-zinc-300 ml-1">{globalTasks.length}</span>
-                                </div>
-                                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-                                    {globalTasks.map((task) => (
-                                        <HubCard
-                                            key={task.id}
-                                            title={task.title}
-                                            status={task.status}
-                                            statusLabel={STATUS_LABELS[task.status] || task.status}
-                                            category={task.category}
-                                            origin={task.origin}
-                                            isSelected={selectedTaskId === task.id}
-                                            onClick={() => setSelectedTaskId(task.id)}
-                                        />
-                                    ))}
-                                </div>
-                            </div>
-                        )}
+  if (!isReady) {
+    return <HubLoadingState message="Loading tasks" />;
+  }
 
-                        {/* Project Sections */}
-                        {projectNames.map((projName) => {
-                            const projectTasks = filteredTasks.filter(t => (t as any).projectName === projName);
-                            if (projectTasks.length === 0) return null;
-                            return (
-                                <div key={projName as string} className="space-y-6">
-                                    <div className="flex items-center gap-3 px-2">
-                                        <div className="w-1.5 h-6 bg-slate-900 rounded-full" />
-                                        <h2 className="text-[13px] font-extrabold text-slate-900 uppercase tracking-[0.2em]">{projName as string}</h2>
-                                        <span className="text-[10px] font-bold text-zinc-300 ml-1">{projectTasks.length}</span>
-                                    </div>
-                                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-                                        {projectTasks.map((task) => (
-                                            <HubCard
-                                                key={task.id}
-                                                title={task.title}
-                                                status={task.status}
-                                                statusLabel={STATUS_LABELS[task.status] || task.status}
-                                                category={task.category}
-                                                origin={task.origin}
-                                                projectName={(task as any).projectName}
-                                                isSelected={selectedTaskId === task.id}
-                                                onClick={() => setSelectedTaskId(task.id)}
-                                            />
-                                        ))}
-                                    </div>
-                                </div>
-                            );
-                        })}
-                    </div>
-                </div>
+  return (
+    <div className="flex h-full bg-white relative overflow-hidden">
+      <div className={`flex-1 flex flex-col min-w-0 bg-white transition-all duration-300 ${selectedTaskId ? 'pr-[400px]' : ''}`}>
+        {/* Scope Switcher Header */}
+        <div className="px-10 py-6 border-b border-zinc-50 bg-white z-10 sticky top-0">
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-4">
+              <HubScopeSwitcher
+                scope={scope}
+                options={[...SCOPE_OPTIONS]}
+                onScopeChange={(s) => { setScope(s); setSelectedTaskId(null); }}
+              />
+              <div className="flex items-center bg-zinc-100 rounded-lg p-0.5">
+                <button
+                  onClick={() => setViewMode('grid')}
+                  className={`px-2.5 py-1.5 rounded-md text-[10px] font-bold uppercase tracking-wider transition-all ${viewMode === 'grid' ? 'bg-white text-zinc-800 shadow-sm' : 'text-zinc-400 hover:text-zinc-600'}`}
+                >
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><rect x="3" y="3" width="7" height="7" /><rect x="14" y="3" width="7" height="7" /><rect x="3" y="14" width="7" height="7" /><rect x="14" y="14" width="7" height="7" /></svg>
+                </button>
+                <button
+                  onClick={() => setViewMode('table')}
+                  className={`px-2.5 py-1.5 rounded-md text-[10px] font-bold uppercase tracking-wider transition-all ${viewMode === 'table' ? 'bg-white text-zinc-800 shadow-sm' : 'text-zinc-400 hover:text-zinc-600'}`}
+                >
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><line x1="3" y1="6" x2="21" y2="6" /><line x1="3" y1="12" x2="21" y2="12" /><line x1="3" y1="18" x2="21" y2="18" /></svg>
+                </button>
+              </div>
             </div>
-
-            {/* Task Detail Sidebar */}
-            <div className={`w-[400px] border-l border-zinc-100 bg-white flex flex-col transition-all duration-300 absolute right-0 top-0 bottom-0 z-30 shadow-[-10px_0_40px_rgba(0,0,0,0.03)] ${selectedTaskId ? 'translate-x-0 opacity-100' : 'translate-x-full opacity-0 pointer-events-none'
-                }`}>
-                {selectedTask && (
-                    <>
-                        <div className="h-20 px-8 flex items-center justify-between border-b border-zinc-50">
-                            <h2 className="text-[12px] font-bold text-slate-900 uppercase tracking-widest">Task Definition</h2>
-                            <button
-                                onClick={() => setSelectedTaskId(null)}
-                                className="p-2 hover:bg-zinc-50 rounded-xl transition-all text-zinc-400"
-                            >
-                                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M18 6L6 18M6 6l12 12" /></svg>
-                            </button>
-                        </div>
-
-                        <div className="flex-1 overflow-y-auto no-scrollbar">
-                            <div className="p-10 space-y-12">
-                                <div className="space-y-4">
-                                    <div className="text-[9px] font-bold text-zinc-300 uppercase tracking-[0.3em]">Title</div>
-                                    <h3 className="text-2xl font-extrabold text-slate-900 tracking-tight leading-close">{selectedTask.title}</h3>
-                                </div>
-
-                                <div className="grid grid-cols-2 gap-8">
-                                    <div className="space-y-2">
-                                        <div className="text-[9px] font-bold text-zinc-300 uppercase tracking-[0.3em]">Origin</div>
-                                        <div className={`px-4 py-2 rounded-xl border text-[10px] font-bold uppercase tracking-widest text-center ${selectedTask.origin === 'project' ? 'bg-slate-900 text-white border-slate-900' : 'bg-slate-50 text-slate-400 border-zinc-100'
-                                            }`}>
-                                            {(selectedTask as any).projectName || selectedTask.origin}
-                                        </div>
-                                    </div>
-                                    <div className="space-y-2">
-                                        <div className="text-[9px] font-bold text-zinc-300 uppercase tracking-[0.3em]">Status</div>
-                                        <div className="px-4 py-2 rounded-xl border border-zinc-100 bg-white text-[10px] font-bold uppercase tracking-widest text-zinc-500 text-center">
-                                            {selectedTask.status}
-                                        </div>
-                                    </div>
-                                </div>
-
-                                <div className="space-y-6">
-                                    <div className="text-[9px] font-bold text-zinc-300 uppercase tracking-[0.3em]">Workspace Context</div>
-                                    <div className="p-6 rounded-3xl bg-zinc-50/50 border border-zinc-50 space-y-4">
-                                        <div className="flex items-center justify-between">
-                                            <span className="text-[11px] text-zinc-400 font-bold uppercase tracking-tight">Parent Group</span>
-                                            <span className="text-[11px] text-slate-900 font-bold">{selectedTask.category}</span>
-                                        </div>
-                                        <div className="flex items-center justify-between border-t border-zinc-100 pt-4">
-                                            <span className="text-[11px] text-zinc-400 font-bold uppercase tracking-tight">Technical ID</span>
-                                            <span className="text-[11px] text-zinc-400">REF: {selectedTask.id}</span>
-                                        </div>
-                                    </div>
-                                </div>
-
-                                <div className="space-y-6">
-                                    <div className="text-[9px] font-bold text-zinc-300 uppercase tracking-[0.3em]">Implementation Notes</div>
-                                    <textarea
-                                        className="w-full h-80 p-8 bg-zinc-50/30 border border-zinc-100 rounded-[2.5rem] text-[15px] text-zinc-700 focus:outline-none focus:border-slate-200 transition-all resize-none leading-relaxed"
-                                        placeholder="Start describing the execution path..."
-                                        defaultValue={`### Execution Path for ${selectedTask.title}\n\n1. Define core requirements\n2. Establish constraints\n3. Execute within ${selectedTask.origin} context.`}
-                                    />
-                                </div>
-
-                                <div className="pt-6">
-                                    <button className="w-full py-5 bg-slate-900 text-white rounded-[2rem] text-[12px] font-bold uppercase tracking-[0.2em] shadow-xl hover:bg-slate-800 transition-all active:scale-[0.98]">
-                                        Finalize & Sync
-                                    </button>
-                                </div>
-                            </div>
-                        </div>
-                    </>
-                )}
+            <div className="flex items-center gap-2">
+              <button
+                onClick={handleCreateProject}
+                className="px-5 py-2 bg-zinc-50 text-zinc-500 border border-zinc-200 rounded-xl text-[10px] font-bold uppercase tracking-[0.15em] hover:bg-zinc-100 transition-all active:scale-95"
+              >
+                + Project
+              </button>
+              <button
+                onClick={() => handleAddTask()}
+                className="px-5 py-2 bg-zinc-100 text-zinc-700 border border-zinc-200 rounded-xl text-[10px] font-bold uppercase tracking-[0.15em] hover:bg-zinc-200 transition-all active:scale-95"
+              >
+                + Task
+              </button>
             </div>
-
-            {/* Unified AI Chat Panel */}
-            <AIChatPanel />
+          </div>
         </div>
-    );
+
+        {/* Task Board / Table */}
+        <div className="flex-1 overflow-y-auto px-10 py-10 bg-zinc-50/20 no-scrollbar">
+          {viewMode === 'grid' ? (
+            <TaskBoard
+              tasks={allTasks}
+              scope={scope}
+              selectedTaskId={selectedTaskId}
+              onSelectTask={setSelectedTaskId}
+              onRenameProject={handleRenameProject}
+              onDeleteProject={handleDeleteProject}
+              onAddTask={(projName) => handleAddTask(projName || undefined)}
+              onDeleteTask={handleDeleteTask}
+              onStatusChange={handleStatusChange}
+              workspaces={workspaces}
+            />
+          ) : (
+            <TaskTable
+              tasks={allTasks}
+              scope={scope}
+              selectedTaskId={selectedTaskId}
+              onSelectTask={setSelectedTaskId}
+              onDeleteTask={handleDeleteTask}
+            />
+          )}
+        </div>
+      </div>
+
+      <TaskDetailSidebar
+        task={selectedTask}
+        isOpen={!!selectedTaskId}
+        onClose={() => setSelectedTaskId(null)}
+        onDelete={handleDeleteTask}
+        onUpdate={(id, updates) => updateItem(id, updates as Partial<import('@/types').ObjectItem>)}
+        workspaces={workspaces}
+      />
+
+      <AIChatPanel />
+    </div>
+  );
 }

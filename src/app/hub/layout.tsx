@@ -52,7 +52,7 @@ export default function HubLayout({ children }: { children: React.ReactNode }) {
             <aside className="w-[52px] hover:w-48 transition-all duration-200 bg-white border-r border-zinc-100 flex flex-col group overflow-hidden">
                 {/* Logo */}
                 <div className="h-14 flex items-center px-3.5 border-b border-zinc-50">
-                    <Link href="/dashboard" className="flex items-center gap-3 shrink-0">
+                    <Link href="/hub" className="flex items-center gap-3 shrink-0">
                         <div className="w-6 h-6 rounded-md bg-slate-900 flex items-center justify-center flex-shrink-0">
                             <span className="text-white text-[10px] font-bold">C</span>
                         </div>
@@ -87,14 +87,14 @@ export default function HubLayout({ children }: { children: React.ReactNode }) {
                 {/* Bottom */}
                 <div className="px-2 py-3 border-t border-zinc-50">
                     <Link
-                        href="/dashboard"
+                        href="/settings"
                         className="flex items-center gap-3 px-2.5 py-2 rounded-lg text-zinc-300 hover:text-zinc-600 hover:bg-zinc-50 transition-all"
                     >
                         <svg className="flex-shrink-0" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
-                            <path d="M19 12H5" /><polyline points="12 19 5 12 12 5" />
+                            <circle cx="12" cy="12" r="3" /><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z" />
                         </svg>
                         <span className="text-[13px] whitespace-nowrap opacity-0 group-hover:opacity-100 transition-opacity duration-200">
-                            Dashboard
+                            Settings
                         </span>
                     </Link>
                 </div>

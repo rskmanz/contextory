@@ -10,6 +10,8 @@ interface HubCardProps {
   category?: string;
   origin?: string;
   projectName?: string;
+  priority?: string;
+  dueDate?: string;
   isSelected?: boolean;
   onClick?: () => void;
   height?: string;
@@ -21,6 +23,12 @@ const STATUS_DOT_CLASSES: Record<string, string> = {
   'todo': 'bg-zinc-100',
 };
 
+const PRIORITY_STYLES: Record<string, string> = {
+  high: 'bg-red-50 text-red-600 border-red-100',
+  medium: 'bg-amber-50 text-amber-600 border-amber-100',
+  low: 'bg-zinc-50 text-zinc-400 border-zinc-100',
+};
+
 export function HubCard({
   title,
   status,
@@ -28,6 +36,8 @@ export function HubCard({
   category,
   origin,
   projectName,
+  priority,
+  dueDate,
   isSelected = false,
   onClick,
   height = 'h-[180px]',
@@ -66,7 +76,21 @@ export function HubCard({
         </div>
       </div>
 
-      <div className="mt-auto">
+      <div className="mt-auto space-y-2">
+        {(priority || dueDate) && (
+          <div className="flex items-center gap-2">
+            {priority && (
+              <span className={`px-2 py-0.5 rounded text-[8px] font-bold uppercase tracking-wider border ${PRIORITY_STYLES[priority] ?? PRIORITY_STYLES.low}`}>
+                {priority}
+              </span>
+            )}
+            {dueDate && (
+              <span className="text-[9px] text-zinc-400 font-medium">
+                {new Date(dueDate).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}
+              </span>
+            )}
+          </div>
+        )}
         <div className="border-t border-zinc-50 pt-3 flex items-center justify-between">
           <span className="text-[9px] text-zinc-400 font-bold uppercase tracking-widest truncate max-w-[120px]">
             {category}

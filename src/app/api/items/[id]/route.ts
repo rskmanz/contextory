@@ -92,9 +92,9 @@ export async function DELETE(
     }
     const queryClient = createServiceClient();
 
-    // Also delete sub-projects that reference this item
+    // Also delete sub-projects that reference this item (DB workspaces = App Projects)
     await queryClient
-      .from('projects')
+      .from('workspaces')
       .delete()
       .eq('parent_item_id', id)
       .eq('user_id', auth.userId);

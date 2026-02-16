@@ -1,4 +1,5 @@
 import { callAPI } from './api-client.js';
+import { syncPull, syncPush } from './sync.js';
 
 // Tool definitions
 export const tools = [
@@ -509,6 +510,33 @@ export const tools = [
       required: ['id'],
     },
   },
+
+  // ============ SYNC (Pull/Push) ============
+  {
+    name: 'sync_pull',
+    description: 'Pull knowledge from Contextory cloud to local markdown files. Each workspace maps to one local directory (and one GitHub repo). Creates .md files with frontmatter metadata.',
+    inputSchema: {
+      type: 'object' as const,
+      properties: {
+        workspaceId: { type: 'string', description: 'Workspace ID to pull (or "global" for global knowledge)' },
+        directory: { type: 'string', description: 'Local directory path to write files to' },
+        since: { type: 'string', description: 'ISO timestamp — only pull items updated after this time (incremental sync)' },
+      },
+      required: ['workspaceId', 'directory'],
+    },
+  },
+  {
+    name: 'sync_push',
+    description: 'Push local markdown files to Contextory cloud. Reads .md files with frontmatter from a directory and upserts them as knowledge items. Returns count of created/updated/unchanged items.',
+    inputSchema: {
+      type: 'object' as const,
+      properties: {
+        workspaceId: { type: 'string', description: 'Workspace ID to push to (or "global" for global knowledge)' },
+        directory: { type: 'string', description: 'Local directory path to read files from' },
+      },
+      required: ['workspaceId', 'directory'],
+    },
+  },
 ];
 
 // Tool call handler
@@ -637,6 +665,23 @@ export async function handleToolCall(
         type: args.type || 'items',
         content: args.content,
       });
+    }
+
+    // Sync (Pull/Push)
+    case 'sync_pull': {
+      const result = await syncPull({
+        workspaceId: String(args.workspaceId),
+        directory: String(args.directory),
+        since: args.since ? String(args.since) : undefined,
+      });
+      return { content: [{ type: 'text', text: result }] };
+    }
+    case 'sync_push': {
+      const result = await syncPush({
+        workspaceId: String(args.workspaceId),
+        directory: String(args.directory),
+      });
+      return { content: [{ type: 'text', text: result }] };
     }
 
     // Connections

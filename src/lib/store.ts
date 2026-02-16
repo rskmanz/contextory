@@ -184,8 +184,8 @@ export const useStore = create<AppState>((set, get) => ({
 
             const sb = getSupabase();
             const [workspacesRes, projectsRes, contextsRes, objectsRes, itemsRes, pinnedRes, profileRes, connectionsRes, workflowsRes] = await Promise.all([
-                sb.from('workspaces').select('*'),
-                sb.from('projects').select('*'),
+                sb.from('projects').select('*'),   // DB projects = App Workspaces (has icon, gradient)
+                sb.from('workspaces').select('*'), // DB workspaces = App Projects (has project_id FK)
                 sb.from('contexts').select('*'),
                 sb.from('objects').select('*'),
                 sb.from('items').select('*'),
@@ -225,12 +225,12 @@ export const useStore = create<AppState>((set, get) => ({
         }
     },
 
-    // Workspaces (was Projects - top container)
+    // Workspaces (DB table = `projects` — names swapped)
     addWorkspace: async (workspace) => {
         const id = generateId();
         const userId = get().userId;
         set((state) => ({ workspaces: [...state.workspaces, { ...workspace, id }] }));
-        await getSupabase().from('workspaces').insert({ ...toSnakeKeys({ ...workspace, id }), user_id: userId });
+        await getSupabase().from('projects').insert({ ...toSnakeKeys({ ...workspace, id }), user_id: userId });
         return id;
     },
 
@@ -238,7 +238,7 @@ export const useStore = create<AppState>((set, get) => ({
         set((state) => ({
             workspaces: state.workspaces.map((w) => (w.id === id ? { ...w, ...updates } : w)),
         }));
-        await getSupabase().from('workspaces').update(toSnakeKeys(updates)).eq('id', id);
+        await getSupabase().from('projects').update(toSnakeKeys(updates)).eq('id', id);
     },
 
     deleteWorkspace: async (id) => {
@@ -268,15 +268,15 @@ export const useStore = create<AppState>((set, get) => ({
             await getSupabase().from('objects').delete().in('id', objectIds);
         }
         // Workspace delete cascades to projects -> contexts
-        await getSupabase().from('workspaces').delete().eq('id', id);
+        await getSupabase().from('projects').delete().eq('id', id);
     },
 
-    // Projects (was Workspaces - sub-unit)
+    // Projects (DB table = `workspaces` — names swapped)
     addProject: async (project) => {
         const id = generateId();
         const userId = get().userId;
         set((state) => ({ projects: [...state.projects, { ...project, id }] }));
-        await getSupabase().from('projects').insert({ ...toSnakeKeys({ ...project, id }), user_id: userId });
+        await getSupabase().from('workspaces').insert({ ...toSnakeKeys({ ...project, id }), user_id: userId });
         return id;
     },
 
@@ -284,7 +284,7 @@ export const useStore = create<AppState>((set, get) => ({
         set((state) => ({
             projects: state.projects.map((p) => (p.id === id ? { ...p, ...updates } : p)),
         }));
-        await getSupabase().from('projects').update(toSnakeKeys(updates)).eq('id', id);
+        await getSupabase().from('workspaces').update(toSnakeKeys(updates)).eq('id', id);
     },
 
     deleteProject: async (id) => {
@@ -308,7 +308,7 @@ export const useStore = create<AppState>((set, get) => ({
         if (projectObjectIds.length > 0) {
             await getSupabase().from('objects').delete().in('id', projectObjectIds);
         }
-        await getSupabase().from('projects').delete().eq('id', id);
+        await getSupabase().from('workspaces').delete().eq('id', id);
     },
 
     // Contexts
@@ -820,7 +820,7 @@ export const useStore = create<AppState>((set, get) => ({
             parentItemId,
         };
         set((state) => ({ projects: [...state.projects, newProject] }));
-        await getSupabase().from('projects').insert({ ...toSnakeKeys(newProject), user_id: userId });
+        await getSupabase().from('workspaces').insert({ ...toSnakeKeys(newProject), user_id: userId });
         return id;
     },
 

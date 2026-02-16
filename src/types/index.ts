@@ -179,12 +179,26 @@ export interface Workflow {
 }
 
 // Hub Routing Types
+export interface PipelineStep {
+  step: string;
+  label: string;
+  prompt: string;
+  tool: string;
+  config?: Record<string, string>;
+}
+
+export interface RoutingTrigger {
+  type: 'tag-match' | 'on-create' | 'schedule' | 'manual' | 'webhook' | 'email-receive' | 'form-submit';
+  value?: string;
+}
+
 export interface RoutingRule {
   id: string;
   name: string;
   tag: string;
   description: string;
-  pipeline: { step: string; label: string }[];
+  pipeline: PipelineStep[];
+  trigger?: RoutingTrigger;
   outputTarget: 'knowledge' | 'tasks' | 'both';
   status: 'active' | 'standby';
   scope: ObjectScope;
@@ -272,6 +286,15 @@ export interface ObjectItem {
     edges?: ContextEdge[];        // for board/canvas types
     tldrawSnapshot?: string;      // JSON stringified tldraw state for canvas view
   };
+}
+
+// Sync configuration (per-workspace, stored in Connection.config)
+export interface SyncConfig {
+  mode: 'cloud-only' | 'local-sync' | 'github-sync';
+  localPath?: string;       // for local-sync (e.g., ~/projects/my-project)
+  githubRepo?: string;      // for github-sync (owner/repo) — Phase 2
+  githubBranch?: string;    // default: main — Phase 2
+  lastSyncAt?: string;      // ISO timestamp of last sync
 }
 
 // Category for grouping workspaces

@@ -1,172 +1,237 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { AIChatPanel } from '@/components/AIChatPanel';
+import { HubLoadingState, RoutingRuleList, RoutingRuleDetail } from '@/components/hub';
 import { HubSidebar } from '@/components/hub';
+import { fetchRoutingRules, fetchRoutingLogs } from '@/lib/hub-api';
+import type { RoutingRule, RoutingLog } from '@/types';
 
-const ROUTING_RULES = [
-    {
-        id: 'r1',
-        tag: '#research',
-        name: 'Intelligence Discovery',
-        description: 'Automated synthesis of research papers and web intelligence.',
-        pipeline: [
-            { step: 'Analysis', label: 'Cross-reference and validate sources' },
-            { step: 'Synthesis', label: 'Generate multi-perspective summary' },
-            { step: 'Integration', label: 'Append to Knowledge Hub root' }
-        ],
-        status: 'active'
-    },
-    {
-        id: 'r2',
-        tag: '#meeting',
-        name: 'Execution Alignment',
-        description: 'Converts raw meeting transcripts into actionable items.',
-        pipeline: [
-            { step: 'Structure', label: 'Identify core decisions and sentiment' },
-            { step: 'Extraction', label: 'Identify and prioritize task nodes' },
-            { step: 'Assignment', label: 'Sync to Tasks Hub with owners' }
-        ],
-        status: 'active'
-    },
-    {
-        id: 'r3',
-        tag: '#competitor',
-        name: 'Market Intelligence',
-        description: 'Maintains competitive differentiation mapping.',
-        pipeline: [
-            { step: 'Mapping', label: 'Compare capabilities vs peer group' },
-            { step: 'Insight', label: 'Highlight differentiation drift' },
-            { step: 'Strategy', label: 'Update Strategic Roadmap' }
-        ],
-        status: 'standby'
-    },
-    {
-        id: 'r4',
-        tag: '#product-idea',
-        name: 'Product Inception',
-        description: 'Explores technical and market viability for new concepts.',
-        pipeline: [
-            { step: 'Feasibility', label: 'Technical risk and resource assessment' },
-            { step: 'Drafting', label: 'Generate Phase 0 PRD' },
-            { step: 'Pitch', label: 'Compose executive summary' }
-        ],
-        status: 'active'
-    }
+// Demo data — rich pipeline steps with prompts, tools, triggers
+const DEMO_RULES: RoutingRule[] = [
+  {
+    id: 'rule-meeting',
+    name: 'Meeting Processor',
+    tag: '#meeting',
+    description: 'Extract action items and decisions from meeting notes, classify by urgency, create tasks, and notify the team via Slack.',
+    outputTarget: 'both',
+    status: 'active',
+    scope: 'global',
+    trigger: { type: 'tag-match', value: '#meeting' },
+    pipeline: [
+      { step: 'extract', label: 'Extract Decisions & Actions', prompt: 'Extract all key decisions and action items from the meeting notes. Format each as a clear bullet point with owner and deadline if mentioned.', tool: 'ai-extract' },
+      { step: 'classify', label: 'Classify by Priority', prompt: 'Classify each extracted item by urgency: high (blocking), medium (this sprint), low (backlog). Add reasoning.', tool: 'ai-classify' },
+      { step: 'create-tasks', label: 'Create Task Entries', prompt: 'Create task entries for all action items with assigned priority and due dates.', tool: 'task-create', config: { project: 'Product Launch' } },
+      { step: 'notify', label: 'Notify Team', prompt: '', tool: 'slack', config: { channel: '#product-updates' } },
+    ],
+  },
+  {
+    id: 'rule-research',
+    name: 'Research Router',
+    tag: '#research',
+    description: 'Summarize research findings, auto-tag with topic taxonomy, cross-reference with existing knowledge, and store in the knowledge base.',
+    outputTarget: 'knowledge',
+    status: 'active',
+    scope: 'global',
+    trigger: { type: 'on-create', value: 'Research' },
+    pipeline: [
+      { step: 'summarize', label: 'Generate Summary', prompt: 'Generate an executive summary of the research paper/article. Include key findings, methodology, and relevance to our product.', tool: 'ai-summarize' },
+      { step: 'tag', label: 'Auto-Tag Topics', prompt: 'Tag this content with relevant topics from our taxonomy: AI, RAG, Fine-tuning, Agents, UX, Product, Pricing, Marketing.', tool: 'ai-classify' },
+      { step: 'crossref', label: 'Cross-Reference', prompt: 'Find and link related documents in our knowledge base. Note any contradictions or confirmations.', tool: 'ai-analyze' },
+      { step: 'store', label: 'Store in Knowledge', prompt: '', tool: 'knowledge-base', config: { folder: 'Research' } },
+    ],
+  },
+  {
+    id: 'rule-ai-news',
+    name: 'AI News Digest',
+    tag: '#ai-news',
+    description: 'Fetch AI news content, score relevance to active projects, and generate a condensed daily digest.',
+    outputTarget: 'knowledge',
+    status: 'standby',
+    scope: 'global',
+    trigger: { type: 'schedule', value: 'Daily at 9:00 AM' },
+    pipeline: [
+      { step: 'ingest', label: 'Parse Source Content', prompt: 'Parse the incoming content and extract the main article text, title, author, and publication date.', tool: 'ai-extract' },
+      { step: 'score', label: 'Score Relevance', prompt: 'Score this content 1-10 for relevance to our active projects: AI Platform, Product Launch, Marketing. Explain scoring.', tool: 'ai-analyze' },
+      { step: 'filter', label: 'Filter Low Relevance', prompt: '', tool: 'filter', config: { condition: 'relevance_score >= 6' } },
+      { step: 'digest', label: 'Generate Digest', prompt: 'Create a 3-sentence digest of this article. Include what it means for our product.', tool: 'ai-summarize' },
+    ],
+  },
+  {
+    id: 'rule-task-extract',
+    name: 'Task Extractor',
+    tag: '#action',
+    description: 'Automatically extract actionable tasks from any content, assign priority based on context, and create task entries.',
+    outputTarget: 'tasks',
+    status: 'active',
+    scope: 'global',
+    trigger: { type: 'email-receive', value: 'tasks@contextory.app' },
+    pipeline: [
+      { step: 'scan', label: 'Scan for Actions', prompt: 'Scan the content for action verbs, deadlines, and assignments. Extract each as a discrete task with title, description, and due date.', tool: 'ai-extract' },
+      { step: 'prioritize', label: 'Assign Priority', prompt: 'Assign priority to each task: high (urgent/blocking), medium (this week), low (nice-to-have). Consider business impact.', tool: 'ai-classify' },
+      { step: 'create', label: 'Create Tasks', prompt: 'Create task entries with priority labels and due dates. Map to the most relevant project.', tool: 'task-create', config: { project: 'Global Inbox' } },
+    ],
+  },
 ];
 
-const ROUTING_HISTORY = [
-    { id: 'h1', source: 'Internal Memo v2', tag: '#research', target: 'Knowledge Hub', status: 'completed', timestamp: '12m ago' },
-    { id: 'h2', source: 'Weekly Sync Transcript', tag: '#meeting', target: 'Tasks Hub', status: 'processing', timestamp: 'Now' },
-    { id: 'h3', source: 'Benchmark Analysis', tag: '#competitor', target: 'Knowledge Hub', status: 'completed', timestamp: '2h ago' },
+const now = Date.now();
+const DEMO_LOGS: RoutingLog[] = [
+  { id: 'log-1', routingRuleId: 'rule-meeting', sourceItemId: 'Meeting Notes — Feb 10', outputItemIds: ['task-1', 'task-2'], target: 'tasks', status: 'completed', createdAt: new Date(now - 15 * 60000).toISOString() },
+  { id: 'log-2', routingRuleId: 'rule-meeting', sourceItemId: 'Product Standup Recap', outputItemIds: ['doc-pricing'], target: 'knowledge', status: 'completed', createdAt: new Date(now - 45 * 60000).toISOString() },
+  { id: 'log-3', routingRuleId: 'rule-meeting', sourceItemId: 'Design Review Notes', outputItemIds: [], target: 'tasks', status: 'processing', createdAt: new Date(now - 3 * 60000).toISOString() },
+  { id: 'log-4', routingRuleId: 'rule-research', sourceItemId: 'RAG vs Fine-tuning Paper', outputItemIds: ['kb-rag'], target: 'knowledge', status: 'completed', createdAt: new Date(now - 2 * 3600000).toISOString() },
+  { id: 'log-5', routingRuleId: 'rule-research', sourceItemId: 'Hybrid Retrieval Benchmark', outputItemIds: ['kb-bench'], target: 'knowledge', status: 'completed', createdAt: new Date(now - 5 * 3600000).toISOString() },
+  { id: 'log-6', routingRuleId: 'rule-research', sourceItemId: 'ColBERT v3 Release Notes', outputItemIds: [], target: 'knowledge', status: 'failed', createdAt: new Date(now - 8 * 3600000).toISOString() },
+  { id: 'log-7', routingRuleId: 'rule-task-extract', sourceItemId: 'Sprint Planning Doc', outputItemIds: ['task-5', 'task-6', 'task-7'], target: 'tasks', status: 'completed', createdAt: new Date(now - 30 * 60000).toISOString() },
+  { id: 'log-8', routingRuleId: 'rule-task-extract', sourceItemId: 'Client Feedback Email', outputItemIds: [], target: 'tasks', status: 'processing', createdAt: new Date(now - 5 * 60000).toISOString() },
 ];
 
 export default function RoutingPage() {
-    const [selectedRuleId, setSelectedRuleId] = useState<string | null>('r1');
-    const selectedRule = ROUTING_RULES.find(r => r.id === selectedRuleId);
+  const [rules, setRules] = useState<RoutingRule[]>([]);
+  const [logs, setLogs] = useState<RoutingLog[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
+  const [selectedRuleId, setSelectedRuleId] = useState<string | null>(null);
+  const [showNewRuleForm, setShowNewRuleForm] = useState(false);
+  const [newRule, setNewRule] = useState({
+    name: '',
+    tag: '',
+    description: '',
+    outputTarget: 'knowledge' as RoutingRule['outputTarget'],
+    status: 'active' as RoutingRule['status'],
+  });
+  const [isCreating, setIsCreating] = useState(false);
 
+  const selectedRule = rules.find(r => r.id === selectedRuleId);
+
+  const loadData = useCallback(async () => {
+    setIsLoading(true);
+    try {
+      const [rulesData, logsData] = await Promise.all([
+        fetchRoutingRules().catch(() => []),
+        fetchRoutingLogs().catch(() => []),
+      ]);
+      const finalRules = rulesData.length > 0 ? rulesData : DEMO_RULES;
+      const finalLogs = logsData.length > 0 ? logsData : DEMO_LOGS;
+      setRules(finalRules);
+      setLogs(finalLogs);
+      if (finalRules.length > 0 && !selectedRuleId) {
+        setSelectedRuleId(finalRules[0].id);
+      }
+    } catch {
+      setRules(DEMO_RULES);
+      setLogs(DEMO_LOGS);
+      setSelectedRuleId(DEMO_RULES[0].id);
+    } finally {
+      setIsLoading(false);
+    }
+  }, [selectedRuleId]);
+
+  useEffect(() => {
+    loadData();
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  const handleUpdateRule = (ruleId: string, updates: Partial<RoutingRule>) => {
+    setRules(prev => prev.map(r => r.id === ruleId ? { ...r, ...updates } : r));
+  };
+
+  const handleCreateRule = async () => {
+    if (!newRule.name.trim() || !newRule.tag.trim()) return;
+    setIsCreating(true);
+    const created: RoutingRule = {
+      id: `rule-${Date.now()}`,
+      name: newRule.name,
+      tag: newRule.tag.startsWith('#') ? newRule.tag : `#${newRule.tag}`,
+      description: newRule.description,
+      pipeline: [],
+      trigger: { type: 'manual' },
+      outputTarget: newRule.outputTarget,
+      status: newRule.status,
+      scope: 'global',
+    };
+    setRules(prev => [...prev, created]);
+    setSelectedRuleId(created.id);
+    setShowNewRuleForm(false);
+    setNewRule({ name: '', tag: '', description: '', outputTarget: 'knowledge', status: 'active' });
+    setIsCreating(false);
+  };
+
+  const handleDeleteRule = (id: string) => {
+    setRules(prev => prev.filter(r => r.id !== id));
+    if (selectedRuleId === id) {
+      const remaining = rules.filter(r => r.id !== id);
+      setSelectedRuleId(remaining.length > 0 ? remaining[0].id : null);
+    }
+  };
+
+  const filteredLogs = selectedRule
+    ? logs.filter(l => l.routingRuleId === selectedRule.id)
+    : [];
+
+  if (isLoading) {
     return (
-        <div className="flex h-full bg-white overflow-hidden">
-            {/* Column 1: Routing Engine Rules */}
-            <HubSidebar width="w-80" className="z-20">
-                <div className="py-8 px-5 space-y-2">
-                    <div className="px-3 mb-6">
-                        <span className="text-[9px] font-black text-zinc-300 uppercase tracking-[0.2em]">Active Skills</span>
-                    </div>
-
-                    {ROUTING_RULES.map((rule) => (
-                        <button
-                            key={rule.id}
-                            onClick={() => setSelectedRuleId(rule.id)}
-                            className={`w-full text-left p-4 rounded-2xl transition-all group ${selectedRuleId === rule.id
-                                    ? 'bg-slate-900 text-white shadow-xl -translate-y-0.5'
-                                    : 'hover:bg-zinc-50 text-zinc-400'
-                                }`}
-                        >
-                            <div className="flex items-center justify-between mb-2">
-                                <span className={`text-[10px] font-black tracking-widest uppercase ${selectedRuleId === rule.id ? 'text-slate-400' : 'text-zinc-300'}`}>
-                                    {rule.tag}
-                                </span>
-                                <div className={`w-1.5 h-1.5 rounded-full ${rule.status === 'active' ? 'bg-slate-500 animate-pulse' : 'bg-zinc-100'}`} />
-                            </div>
-                            <span className={`text-[13px] font-bold block leading-tight ${selectedRuleId === rule.id ? 'text-white' : 'text-slate-900'}`}>
-                                {rule.name}
-                            </span>
-                        </button>
-                    ))}
-                </div>
-            </HubSidebar>
-
-            {/* Column 2: Pipeline Visualization & Monitor */}
-            <div className="flex-1 flex flex-col bg-white min-w-0 relative">
-                <div className="h-16 px-10 border-b border-zinc-50 flex items-center shrink-0" />
-
-                <div className="flex-1 overflow-y-auto p-16 no-scrollbar">
-                    {selectedRule ? (
-                        <div className="max-w-3xl space-y-24">
-                            {/* Skill Header */}
-                            <div className="space-y-6">
-                                <div className="text-[10px] font-black text-zinc-300 uppercase tracking-[0.4em]">Strategic Path</div>
-                                <h1 className="text-5xl font-extrabold text-slate-900 tracking-tighter leading-tight">
-                                    {selectedRule.name}
-                                </h1>
-                                <p className="text-zinc-500 text-lg max-w-xl leading-relaxed">
-                                    {selectedRule.description}
-                                </p>
-                            </div>
-
-                            {/* Pipeline / Skill Map */}
-                            <div className="space-y-10 relative">
-                                <div className="absolute left-6 top-8 bottom-8 w-px bg-zinc-100" />
-
-                                {selectedRule.pipeline.map((step, idx) => (
-                                    <div key={idx} className="flex gap-10 items-start relative z-10">
-                                        <div className="w-12 h-12 rounded-2xl bg-white border border-zinc-100 shadow-sm flex items-center justify-center shrink-0">
-                                            <span className="text-[10px] font-black text-slate-900">0{idx + 1}</span>
-                                        </div>
-                                        <div className="space-y-1 pt-2">
-                                            <div className="text-[9px] font-black text-zinc-300 uppercase tracking-[0.2em]">{step.step}</div>
-                                            <div className="text-[15px] font-bold text-slate-900">{step.label}</div>
-                                        </div>
-                                    </div>
-                                ))}
-                            </div>
-
-                            {/* Recent Activity Mini-Monitor */}
-                            <div className="space-y-10 pt-10 border-t border-zinc-50">
-                                <div className="text-[10px] font-black text-zinc-300 uppercase tracking-[0.4em]">Routing Pipeline Monitor</div>
-                                <div className="space-y-4">
-                                    {ROUTING_HISTORY.filter(h => h.tag === selectedRule.tag || selectedRuleId === 'r1').map((log) => (
-                                        <div key={log.id} className="flex items-center justify-between p-6 rounded-3xl bg-zinc-50/50 border border-zinc-50">
-                                            <div className="flex items-center gap-6">
-                                                <div className="w-2 h-2 rounded-full bg-slate-900" />
-                                                <div className="flex flex-col">
-                                                    <span className="text-[13px] font-bold text-slate-900">{log.source}</span>
-                                                    <span className="text-[10px] text-zinc-400 font-medium uppercase tracking-widest">{log.target}</span>
-                                                </div>
-                                            </div>
-                                            <div className="flex items-center gap-6">
-                                                <span className="text-[10px] text-zinc-300 font-bold uppercase tracking-widest">{log.timestamp}</span>
-                                                <span className={`px-3 py-1 rounded-lg text-[9px] font-black uppercase tracking-widest ${log.status === 'completed' ? 'bg-zinc-100 text-zinc-400' : 'bg-slate-900 text-white'
-                                                    }`}>
-                                                    {log.status}
-                                                </span>
-                                            </div>
-                                        </div>
-                                    ))}
-                                </div>
-                            </div>
-                        </div>
-                    ) : (
-                        <div className="h-full flex items-center justify-center opacity-10">
-                            <div className="w-2 h-2 rounded-full bg-slate-900 animate-pulse" />
-                        </div>
-                    )}
-                </div>
+      <div className="flex h-full bg-white overflow-hidden">
+        <HubSidebar width="w-80" className="z-20">
+          <div className="py-8 px-5">
+            <div className="px-3 mb-6">
+              <span className="text-[9px] font-bold text-zinc-300 uppercase tracking-[0.15em]">Active Skills</span>
             </div>
-
-            {/* Column 3: Global AI Analyst */}
-            <AIChatPanel />
-        </div>
+            <div className="space-y-3">
+              {[1, 2, 3].map(i => (
+                <div key={i} className="h-20 rounded-2xl bg-zinc-50 animate-pulse" />
+              ))}
+            </div>
+          </div>
+        </HubSidebar>
+        <HubLoadingState />
+        <AIChatPanel />
+      </div>
     );
+  }
+
+  return (
+    <div className="flex flex-col h-full bg-white overflow-hidden">
+      {/* Experimental Switcher Banner */}
+      <div className="bg-gradient-to-r from-indigo-50 to-purple-50 border-b border-indigo-100 px-6 py-2 flex items-center justify-between shrink-0">
+         <div className="flex items-center gap-2">
+            <span className="text-[10px] font-bold uppercase tracking-widest text-indigo-400">UI Experiments</span>
+            <span className="text-[11px] text-indigo-900 font-medium">Try the new Routing Themes:</span>
+         </div>
+         <div className="flex items-center gap-3">
+            <a href="/hub/routing/opt1" className="px-3 py-1 rounded bg-white border border-indigo-100 text-[10px] font-bold text-indigo-600 uppercase tracking-wide hover:shadow-sm transition-all hover:-translate-y-0.5">
+               Option 1: Visual
+            </a>
+            <a href="/hub/routing/opt2" className="px-3 py-1 rounded bg-white border border-indigo-100 text-[10px] font-bold text-indigo-600 uppercase tracking-wide hover:shadow-sm transition-all hover:-translate-y-0.5">
+               Option 2: Text
+            </a>
+             <a href="/hub/routing/opt3" className="px-3 py-1 rounded bg-white border border-indigo-100 text-[10px] font-bold text-indigo-600 uppercase tracking-wide hover:shadow-sm transition-all hover:-translate-y-0.5">
+               Option 3: Data
+            </a>
+         </div>
+      </div>
+
+      <div className="flex-1 flex overflow-hidden">
+        <RoutingRuleList
+            rules={rules}
+            selectedRuleId={selectedRuleId}
+            showNewRuleForm={showNewRuleForm}
+            newRule={newRule}
+            isCreating={isCreating}
+            onSelectRule={setSelectedRuleId}
+            onDeleteRule={handleDeleteRule}
+            onShowNewForm={() => setShowNewRuleForm(true)}
+            onNewRuleChange={setNewRule}
+            onCreateRule={handleCreateRule}
+            onCancelNewForm={() => setShowNewRuleForm(false)}
+        />
+        <RoutingRuleDetail
+            selectedRule={selectedRule}
+            filteredLogs={filteredLogs}
+            hasRules={rules.length > 0}
+            onUpdateRule={handleUpdateRule}
+        />
+        <AIChatPanel />
+      </div>
+    </div>
+  );
 }

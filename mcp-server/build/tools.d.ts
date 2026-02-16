@@ -28,6 +28,8 @@ export declare const tools: ({
             data?: undefined;
             url?: undefined;
             config?: undefined;
+            directory?: undefined;
+            since?: undefined;
         };
         required?: undefined;
     };
@@ -79,6 +81,8 @@ export declare const tools: ({
             data?: undefined;
             url?: undefined;
             config?: undefined;
+            directory?: undefined;
+            since?: undefined;
         };
         required: string[];
     };
@@ -127,6 +131,8 @@ export declare const tools: ({
             data?: undefined;
             url?: undefined;
             config?: undefined;
+            directory?: undefined;
+            since?: undefined;
         };
         required: string[];
     };
@@ -163,6 +169,8 @@ export declare const tools: ({
             data?: undefined;
             url?: undefined;
             config?: undefined;
+            directory?: undefined;
+            since?: undefined;
         };
         required: string[];
     };
@@ -199,6 +207,8 @@ export declare const tools: ({
             data?: undefined;
             url?: undefined;
             config?: undefined;
+            directory?: undefined;
+            since?: undefined;
         };
         required?: undefined;
     };
@@ -250,6 +260,8 @@ export declare const tools: ({
             data?: undefined;
             url?: undefined;
             config?: undefined;
+            directory?: undefined;
+            since?: undefined;
         };
         required: string[];
     };
@@ -301,6 +313,8 @@ export declare const tools: ({
             data?: undefined;
             url?: undefined;
             config?: undefined;
+            directory?: undefined;
+            since?: undefined;
         };
         required: string[];
     };
@@ -343,6 +357,8 @@ export declare const tools: ({
             data?: undefined;
             url?: undefined;
             config?: undefined;
+            directory?: undefined;
+            since?: undefined;
         };
         required?: undefined;
     };
@@ -442,6 +458,8 @@ export declare const tools: ({
             data?: undefined;
             url?: undefined;
             config?: undefined;
+            directory?: undefined;
+            since?: undefined;
         };
         required: string[];
     };
@@ -532,6 +550,8 @@ export declare const tools: ({
             data?: undefined;
             url?: undefined;
             config?: undefined;
+            directory?: undefined;
+            since?: undefined;
         };
         required: string[];
     };
@@ -574,6 +594,8 @@ export declare const tools: ({
             data?: undefined;
             url?: undefined;
             config?: undefined;
+            directory?: undefined;
+            since?: undefined;
         };
         required?: undefined;
     };
@@ -622,6 +644,8 @@ export declare const tools: ({
             data?: undefined;
             url?: undefined;
             config?: undefined;
+            directory?: undefined;
+            since?: undefined;
         };
         required: string[];
     };
@@ -667,6 +691,8 @@ export declare const tools: ({
             data?: undefined;
             url?: undefined;
             config?: undefined;
+            directory?: undefined;
+            since?: undefined;
         };
         required: string[];
     };
@@ -703,6 +729,8 @@ export declare const tools: ({
             data?: undefined;
             url?: undefined;
             config?: undefined;
+            directory?: undefined;
+            since?: undefined;
         };
         required: string[];
     };
@@ -760,6 +788,8 @@ export declare const tools: ({
             data?: undefined;
             url?: undefined;
             config?: undefined;
+            directory?: undefined;
+            since?: undefined;
         };
         required: string[];
     };
@@ -802,6 +832,8 @@ export declare const tools: ({
             data?: undefined;
             url?: undefined;
             config?: undefined;
+            directory?: undefined;
+            since?: undefined;
         };
         required: string[];
     };
@@ -838,6 +870,8 @@ export declare const tools: ({
             data?: undefined;
             url?: undefined;
             config?: undefined;
+            directory?: undefined;
+            since?: undefined;
         };
         required?: undefined;
     };
@@ -941,6 +975,8 @@ export declare const tools: ({
             parentId?: undefined;
             url?: undefined;
             config?: undefined;
+            directory?: undefined;
+            since?: undefined;
         };
         required: string[];
     };
@@ -1032,6 +1068,8 @@ export declare const tools: ({
             viewStyle?: undefined;
             url?: undefined;
             config?: undefined;
+            directory?: undefined;
+            since?: undefined;
         };
         required: string[];
     };
@@ -1071,6 +1109,8 @@ export declare const tools: ({
             data?: undefined;
             url?: undefined;
             config?: undefined;
+            directory?: undefined;
+            since?: undefined;
         };
         required: string[];
     };
@@ -1113,6 +1153,8 @@ export declare const tools: ({
             data?: undefined;
             url?: undefined;
             config?: undefined;
+            directory?: undefined;
+            since?: undefined;
         };
         required: string[];
     };
@@ -1170,6 +1212,8 @@ export declare const tools: ({
             parentId?: undefined;
             viewStyle?: undefined;
             data?: undefined;
+            directory?: undefined;
+            since?: undefined;
         };
         required: string[];
     };
@@ -1230,6 +1274,93 @@ export declare const tools: ({
             parentId?: undefined;
             viewStyle?: undefined;
             data?: undefined;
+            directory?: undefined;
+            since?: undefined;
+        };
+        required: string[];
+    };
+} | {
+    name: string;
+    description: string;
+    inputSchema: {
+        type: "object";
+        properties: {
+            workspaceId: {
+                type: string;
+                description: string;
+            };
+            directory: {
+                type: string;
+                description: string;
+            };
+            since: {
+                type: string;
+                description: string;
+            };
+            name?: undefined;
+            icon?: undefined;
+            category?: undefined;
+            gradient?: undefined;
+            resources?: undefined;
+            id?: undefined;
+            parentItemId?: undefined;
+            categoryIcon?: undefined;
+            type?: undefined;
+            scope?: undefined;
+            projectId?: undefined;
+            fields?: undefined;
+            objectId?: undefined;
+            fieldValues?: undefined;
+            viewLayout?: undefined;
+            itemId?: undefined;
+            nodes?: undefined;
+            content?: undefined;
+            parentId?: undefined;
+            viewStyle?: undefined;
+            data?: undefined;
+            url?: undefined;
+            config?: undefined;
+        };
+        required: string[];
+    };
+} | {
+    name: string;
+    description: string;
+    inputSchema: {
+        type: "object";
+        properties: {
+            workspaceId: {
+                type: string;
+                description: string;
+            };
+            directory: {
+                type: string;
+                description: string;
+            };
+            name?: undefined;
+            icon?: undefined;
+            category?: undefined;
+            gradient?: undefined;
+            resources?: undefined;
+            id?: undefined;
+            parentItemId?: undefined;
+            categoryIcon?: undefined;
+            type?: undefined;
+            scope?: undefined;
+            projectId?: undefined;
+            fields?: undefined;
+            objectId?: undefined;
+            fieldValues?: undefined;
+            viewLayout?: undefined;
+            itemId?: undefined;
+            nodes?: undefined;
+            content?: undefined;
+            parentId?: undefined;
+            viewStyle?: undefined;
+            data?: undefined;
+            url?: undefined;
+            config?: undefined;
+            since?: undefined;
         };
         required: string[];
     };

@@ -14,7 +14,7 @@ function getSupabase() {
 export const listWorkspacesTool = tool(
   async () => {
     const sb = getSupabase();
-    const { data, error } = await sb.from('workspaces').select('id, name, icon, category').order('created_at');
+    const { data, error } = await sb.from('projects').select('id, name, icon, category').order('created_at');
     if (error) return JSON.stringify({ error: error.message });
     return JSON.stringify(data);
   },
@@ -28,7 +28,7 @@ export const listWorkspacesTool = tool(
 export const listProjectsTool = tool(
   async (input) => {
     const sb = getSupabase();
-    let query = sb.from('projects').select('id, name, workspace_id, category, type').order('created_at');
+    let query = sb.from('workspaces').select('id, name, workspace_id, category, type').order('created_at');
     if (input.workspaceId) query = query.eq('workspace_id', input.workspaceId);
     const { data, error } = await query;
     if (error) return JSON.stringify({ error: error.message });
@@ -159,7 +159,7 @@ export const listResourcesTool = tool(
 export const createWorkspaceTool = tool(
   async (input) => {
     const sb = getSupabase();
-    const { data, error } = await sb.from('workspaces').insert({
+    const { data, error } = await sb.from('projects').insert({
       name: input.name,
       icon: input.icon || null,
       category: input.category || null,
@@ -182,7 +182,7 @@ export const createWorkspaceTool = tool(
 export const createProjectTool = tool(
   async (input) => {
     const sb = getSupabase();
-    const { data, error } = await sb.from('projects').insert({
+    const { data, error } = await sb.from('workspaces').insert({
       name: input.name,
       workspace_id: input.workspaceId,
       category: input.category || null,
@@ -414,7 +414,7 @@ export const updateWorkspaceTool = tool(
     if (input.name) updates.name = input.name;
     if (input.icon) updates.icon = input.icon;
     if (input.category) updates.category = input.category;
-    const { error } = await sb.from('workspaces').update(updates).eq('id', input.id);
+    const { error } = await sb.from('projects').update(updates).eq('id', input.id);
     if (error) return JSON.stringify({ error: error.message });
     return JSON.stringify({ message: `Updated workspace "${input.id}"` });
   },
@@ -437,7 +437,7 @@ export const updateProjectTool = tool(
     if (input.name) updates.name = input.name;
     if (input.category) updates.category = input.category;
     if (input.categoryIcon) updates.category_icon = input.categoryIcon;
-    const { error } = await sb.from('projects').update(updates).eq('id', input.id);
+    const { error } = await sb.from('workspaces').update(updates).eq('id', input.id);
     if (error) return JSON.stringify({ error: error.message });
     return JSON.stringify({ message: `Updated project "${input.id}"` });
   },
@@ -554,7 +554,7 @@ export const deleteObjectTool = tool(
 export const deleteWorkspaceTool = tool(
   async (input) => {
     const sb = getSupabase();
-    const { error } = await sb.from('workspaces').delete().eq('id', input.id);
+    const { error } = await sb.from('projects').delete().eq('id', input.id);
     if (error) return JSON.stringify({ error: error.message });
     return JSON.stringify({ message: `Deleted workspace "${input.id}"` });
   },
@@ -570,7 +570,7 @@ export const deleteWorkspaceTool = tool(
 export const deleteProjectTool = tool(
   async (input) => {
     const sb = getSupabase();
-    const { error } = await sb.from('projects').delete().eq('id', input.id);
+    const { error } = await sb.from('workspaces').delete().eq('id', input.id);
     if (error) return JSON.stringify({ error: error.message });
     return JSON.stringify({ message: `Deleted project "${input.id}"` });
   },

@@ -91,7 +91,7 @@ export async function POST(request: NextRequest) {
   if (!userId && workspaceId) {
     try {
       const sb = getSupabase();
-      const { data } = await sb.from('workspaces').select('user_id').eq('id', workspaceId).single();
+      const { data } = await sb.from('projects').select('user_id').eq('id', workspaceId).single();
       userId = data?.user_id || null;
     } catch { /* ignore */ }
   }

@@ -48,7 +48,7 @@ export default function LoginPage() {
           password,
         })
         if (error) throw error
-        window.location.href = '/dashboard'
+        window.location.href = '/hub'
       }
     } catch (err) {
       setError(err instanceof Error ? err.message : 'An error occurred')

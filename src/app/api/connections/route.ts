@@ -7,6 +7,7 @@ import { generateId, connectionFromDb } from '@/lib/db-mappers';
 export async function GET(request: NextRequest) {
   try {
     const scope = request.nextUrl.searchParams.get('scope');
+    const type = request.nextUrl.searchParams.get('type');
     const workspaceId = request.nextUrl.searchParams.get('workspaceId');
     const projectId = request.nextUrl.searchParams.get('projectId');
 
@@ -24,6 +25,9 @@ export async function GET(request: NextRequest) {
 
     if (scope) {
       query = query.eq('scope', scope);
+    }
+    if (type) {
+      query = query.eq('type', type);
     }
     if (workspaceId) {
       query = query.eq('workspace_id', workspaceId);

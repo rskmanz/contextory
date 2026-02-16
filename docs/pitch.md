@@ -2,54 +2,78 @@
 
 ## Introduction
 
-Hi, I'm Ryosuke Ogata, founder of Bay Young. I'm building **Contextory** — an AI information routing system.
+Hi, I'm Ryosuke Ogata, founder of Contextory which is an AI contextualized routing system.
 
 ## The Problem
 
-Every day, we're overwhelmed with new information — meeting notes, articles, research papers, product ideas, Slack threads. We dump it all into tools like Notion or Google Docs. But then what?
+Every day, new information comes in —
 
-These tools are great for **storing** information, but terrible for **acting** on it. Your brilliant meeting notes sit in a folder. Your research never gets synthesized. Your product ideas never become tasks.
+- 3 meetings with clients and team
+- 3 favorite X posts
+- 2 YouTube videos
+- 2 ideas to build a new product
+- 8 Slack messages to reply
 
-The gap between **capturing information** and **doing something useful with it** — that's what Contextory solves.
+But two things always happen:
+
+1. **Better to act soon** — but information doesn't lead to action.
+2. **Better to note** — but knowledge gets messier.
 
 ## The Solution
 
-Contextory is an **AI information routing system**. Here's how it works:
+Contextory helps you take action on it.
 
-1. **New Info comes in** — a meeting transcript, a research article, a product idea
-2. **You tag it** — two types of tags:
-   - **Type tag** (`#meeting`, `#research`, `#competitor`, `#product-idea`) — tells the AI *how* to process it
-   - **Project tag** (`#project-alpha`, `#product-B`) — tells the AI *where* it belongs
-3. **AI routes and processes it** — based on the tags, Contextory runs the right pipeline:
-   - Internal knowledge search (RAG) to find related context
-   - Web research for external insights
-   - Analysis and synthesis
-4. **Output: Knowledge or Tasks** — the result is always one of two things:
-   - **Knowledge** — synthesized insights added to your knowledge base
-   - **Tasks** — actionable items with context, ready for execution
+Say you just finished a meeting
 
-## What Makes It Different
+1. **New Info** — You share the meeting log into Contextory. That's one entry. It gets tagged `#meeting` `#product-launch` — by you, or AI does it automatically.
 
-- **Tags as triggers** — not just labels, they activate AI processing pipelines
-- **Routing rules are customizable** — define your own skills: what each tag triggers, what steps to run
-- **Extensible** — connect to Slack, GitHub, email. Set up auto-triggers. Build custom workflows.
+2. **AI Routes It** — Based on those tags,
+   - Breaks down the meeting log into key points
+   - Searches your existing knowledge base (RAG) for related context
+   - Runs web research for external insights
+   - You can chat with AI to clarify your thinking along the way
 
-## The Vision
+3. **Output: Tasks + Knowledge + Messages** Contextory creates:
+   - **3 tasks** — "Finalize pricing by Friday", "Send deck to investors", "Schedule design review"
+   - **Knowledge** — A summary of decisions made, added to your product-launch knowledge base, and marketing knowledge base
+   - **Message** — Sends the meeting summary to your team
 
-Information in, intelligence out.
+4. **Dashboard** — See all your tasks and knowledge across every project in one place.
 
-Your meeting transcript doesn't just get stored — it becomes tasks with owners. Your research doesn't sit in a doc — it enriches your knowledge base and surfaces when relevant. Your product ideas don't languish — they get feasibility assessments and PRDs.
+5. **Customizable** — You define what each tag triggers. For example, `#meeting` could:
+   - Extract action items as Tasks — enriched with technical context or web research
+   - Save the meeting summary to a Knowledge folder
+   - Send a summary message to your team
 
 **Contextory turns information into action.**
 
-## Market
+## Other Examples
 
-- Knowledge workers spend 20% of their time searching for information (McKinsey)
-- The note-taking/PKM market is $1B+ but focused on storage, not action
-- AI is making processing cheap — the bottleneck is now **routing**, not computing
+**AI News** → Summarizes key points, then routes insights to multiple projects at once. One article can update your AI Platform knowledge base AND your Product Roadmap.
 
-## Ask
+**Research Paper** → Extracts findings into your knowledge base, then digs deeper — runs additional web research to find related papers and context.
 
-We're looking for early users and design partners who deal with information overload daily — startup founders, product managers, researchers.
+**Shower Idea** → Can spin up a brand new project — with initial tasks and a knowledge base ready to go, all from one idea.
 
-**Information in, intelligence out. That's Contextory.**
+**Slack Thread** → Extracts decisions and action items, creates tasks with owners.
+
+All of this works on **web app** and **mobile** — capture a shower idea on your phone, review the AI output on your laptop.
+
+**Freemium** — free to start, upgrade for more routing rules, higher AI usage, and team features.
+
+## Traction
+
+- MVP built and working
+- Currently in user validation phase
+
+## Go-to-Market
+
+1. **Design Partners** — Early users, feedback loop
+2. **Public Launch** — Product Hunt, Twitter/X, communities
+3. **Content Growth** — Real workflow demos
+4. **Team Plans** — Individual → team expansion
+
+## Team
+
+- **Ryosuke Ogata** — Founder & CEO. Product vision, engineering, AI architecture.
+- **[Co-founder Name]** — Co-founder & [Role]. [Background / expertise].

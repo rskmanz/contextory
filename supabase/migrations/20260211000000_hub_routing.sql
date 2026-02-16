@@ -19,8 +19,8 @@ CREATE TABLE routing_logs (
   id text PRIMARY KEY,
   user_id uuid NOT NULL REFERENCES auth.users(id) ON DELETE CASCADE,
   routing_rule_id text NOT NULL REFERENCES routing_rules(id) ON DELETE CASCADE,
-  source_item_id text NOT NULL REFERENCES items(id) ON DELETE CASCADE,
-  output_item_ids text[] DEFAULT '{}',
+  source_item_id text NOT NULL,
+  output_item_ids jsonb DEFAULT '[]',
   target text NOT NULL,
   status text NOT NULL DEFAULT 'processing' CHECK (status IN ('processing', 'completed', 'failed')),
   created_at timestamptz DEFAULT now()
