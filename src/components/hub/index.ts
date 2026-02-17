@@ -30,6 +30,7 @@ export { RoutingNewRuleForm } from './routing/RoutingNewRuleForm';
 export { TaskBoard } from './tasks/TaskBoard';
 export { TaskTable } from './tasks/TaskTable';
 export { TaskDetailSidebar } from './tasks/TaskDetailSidebar';
+export { TaskDetailContent } from './tasks/TaskDetailContent';
 // Knowledge
 export { KnowledgeContextSidebar } from './knowledge/KnowledgeContextSidebar';
 export { KnowledgeTreeSidebar } from './knowledge/KnowledgeTreeSidebar';
