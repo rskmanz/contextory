@@ -2,6 +2,8 @@
 
 import React from 'react';
 import { HubSidebar } from '../HubSidebar';
+import { HubSidebarItem } from '../HubSidebarItem';
+import { HubSidebarSection } from '../HubSidebarSection';
 import { RoutingNewRuleForm } from './RoutingNewRuleForm';
 import type { RoutingRule } from '@/types';
 
@@ -27,6 +29,12 @@ interface RoutingRuleListProps {
   onCancelNewForm: () => void;
 }
 
+function StatusDot({ status }: { status: string }) {
+  return (
+    <span className={`w-1.5 h-1.5 rounded-full shrink-0 ${status === 'active' ? 'bg-emerald-400' : 'bg-zinc-200'}`} />
+  );
+}
+
 export function RoutingRuleList({
   rules,
   selectedRuleId,
@@ -41,78 +49,45 @@ export function RoutingRuleList({
   onCancelNewForm,
 }: RoutingRuleListProps) {
   return (
-    <HubSidebar width="w-80" className="z-20">
-      <div className="py-8 px-5 space-y-2">
-        <div className="px-3 mb-6 flex items-center justify-between">
-          <span className="text-[9px] font-black text-zinc-300 uppercase tracking-[0.2em]">Active Skills</span>
-          <button
-            onClick={onShowNewForm}
-            className="w-6 h-6 rounded-lg bg-zinc-100 hover:bg-zinc-200 flex items-center justify-center transition-colors"
-            title="Add routing rule"
-          >
-            <span className="text-xs font-bold text-zinc-500">+</span>
-          </button>
-        </div>
+    <HubSidebar width="w-56" className="z-20">
+      <div className="py-3 px-3">
+        <HubSidebarSection label="Rules" count={rules.length} onAdd={onShowNewForm}>
+          {showNewRuleForm && (
+            <div className="mb-2">
+              <RoutingNewRuleForm
+                newRule={newRule}
+                isCreating={isCreating}
+                onChange={onNewRuleChange}
+                onCreate={onCreateRule}
+                onCancel={onCancelNewForm}
+              />
+            </div>
+          )}
 
-        {showNewRuleForm && (
-          <RoutingNewRuleForm
-            newRule={newRule}
-            isCreating={isCreating}
-            onChange={onNewRuleChange}
-            onCreate={onCreateRule}
-            onCancel={onCancelNewForm}
-          />
-        )}
-
-        {rules.length === 0 && !showNewRuleForm ? (
-          <div className="px-3 py-8 text-center">
-            <p className="text-[13px] text-zinc-400 mb-3">No routing rules yet</p>
-            <button
-              onClick={onShowNewForm}
-              className="text-[11px] font-bold uppercase tracking-widest text-slate-900 hover:underline"
-            >
-              Create your first rule
-            </button>
-          </div>
-        ) : (
-          rules.map((rule) => (
-            <button
-              key={rule.id}
-              onClick={() => onSelectRule(rule.id)}
-              className={`w-full text-left p-4 rounded-2xl transition-all group border ${selectedRuleId === rule.id
-                  ? 'bg-zinc-100 border-zinc-200 text-zinc-900'
-                  : 'hover:bg-zinc-50 text-zinc-400 border-transparent'
-                }`}
-            >
-              <div className="flex items-center justify-between mb-2">
-                <span className={`text-[10px] font-bold tracking-widest uppercase ${selectedRuleId === rule.id ? 'text-zinc-500' : 'text-zinc-300'}`}>
-                  {rule.tag}
-                </span>
-                <div className="flex items-center gap-2">
-                  <div className={`w-1.5 h-1.5 rounded-full ${rule.status === 'active' ? 'bg-emerald-400 animate-pulse' : 'bg-zinc-200'}`} />
-                  <button
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      onDeleteRule(rule.id);
-                    }}
-                    className="w-5 h-5 rounded flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity hover:bg-zinc-200 text-zinc-400"
-                    title="Delete rule"
-                  >
-                    <span className="text-[10px]">x</span>
-                  </button>
-                </div>
-              </div>
-              <span className={`text-[13px] font-semibold block leading-tight ${selectedRuleId === rule.id ? 'text-zinc-800' : 'text-zinc-700'}`}>
-                {rule.name}
-              </span>
-              {rule.description && (
-                <span className={`text-[10px] block mt-1 leading-snug line-clamp-2 ${selectedRuleId === rule.id ? 'text-zinc-500' : 'text-zinc-300'}`}>
-                  {rule.description}
-                </span>
-              )}
-            </button>
-          ))
-        )}
+          {rules.length === 0 && !showNewRuleForm ? (
+            <div className="py-8 text-center">
+              <p className="text-[13px] text-zinc-400 mb-2">No routing rules</p>
+              <button
+                onClick={onShowNewForm}
+                className="text-[11px] font-medium text-[#5E6AD2] hover:underline"
+              >
+                Create your first rule
+              </button>
+            </div>
+          ) : (
+            rules.map((rule) => (
+              <HubSidebarItem
+                key={rule.id}
+                id={rule.id}
+                name={rule.name}
+                icon={<StatusDot status={rule.status} />}
+                isSelected={selectedRuleId === rule.id}
+                onSelect={() => onSelectRule(rule.id)}
+                onDelete={() => onDeleteRule(rule.id)}
+              />
+            ))
+          )}
+        </HubSidebarSection>
       </div>
     </HubSidebar>
   );

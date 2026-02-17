@@ -38,9 +38,16 @@ export function RoutingOptionLayout({ children, title, subtitle }: { children: R
                     </Link>
                     <Link
                         href="/hub/routing/opt3"
-                        className={`px-3 py-1.5 rounded-md text-[10px] font-bold uppercase tracking-wider transition-all ${pathname === '/hub/routing/opt3' ? 'bg-white text-amber-600 shadow-sm border border-zinc-100' : 'text-zinc-400 hover:text-zinc-600'}`}
+                        className={`px-3 py-1.5 rounded-md text-[10px] font-bold uppercase tracking-wider transition-all ${pathname === '/hub/routing/opt3' ? 'bg-white text-zinc-900 shadow-sm border border-zinc-100' : 'text-zinc-400 hover:text-zinc-600'}`}
                     >
-                        Command Center
+                        Linear Style
+                    </Link>
+                    <div className="w-px h-3 bg-zinc-200 mx-1" />
+                    <Link
+                        href="/hub/routing/opt4"
+                        className={`px-3 py-1.5 rounded-md text-[10px] font-bold uppercase tracking-wider transition-all ${pathname === '/hub/routing/opt4' ? 'bg-white text-emerald-600 shadow-sm border border-zinc-100' : 'text-emerald-600/60 hover:text-emerald-600'}`}
+                    >
+                        Refined
                     </Link>
                 </div>
             </div>

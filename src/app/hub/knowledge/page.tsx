@@ -139,6 +139,18 @@ export default function KnowledgePage() {
       />
       <div className="flex-1 flex flex-col min-w-0">
         {/* GitHub Sync Header */}
+        <div className="bg-gradient-to-r from-indigo-50 to-purple-50 border-b border-indigo-100 px-6 py-2 flex items-center justify-between shrink-0">
+          <div className="flex items-center gap-2">
+            <span className="text-[10px] font-bold uppercase tracking-widest text-indigo-400">Theme Check</span>
+            <span className="text-[11px] text-indigo-900 font-medium">Knowledge views:</span>
+          </div>
+          <div className="flex items-center gap-2">
+            <a href="/hub/knowledge/opt1" className="px-2 py-1 rounded bg-white text-[9px] font-bold text-indigo-600 uppercase border border-indigo-100 hover:shadow-sm">Visual</a>
+            <a href="/hub/knowledge/opt2" className="px-2 py-1 rounded bg-white text-[9px] font-bold text-indigo-600 uppercase border border-indigo-100 hover:shadow-sm">Text</a>
+            <a href="/hub/knowledge/opt3" className="px-2 py-1 rounded bg-white text-[9px] font-bold text-indigo-600 uppercase border border-indigo-100 hover:shadow-sm">Data</a>
+          </div>
+        </div>
+
         <div className="h-12 px-6 flex items-center justify-between border-b border-zinc-50 bg-white shrink-0 relative">
           <span className="text-[10px] font-bold text-zinc-400 uppercase tracking-[0.2em]">
             {contextLabel}

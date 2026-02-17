@@ -103,6 +103,18 @@ export default function TasksPage() {
       <div className={`flex-1 flex flex-col min-w-0 bg-white transition-all duration-300 ${selectedTaskId ? 'pr-[400px]' : ''}`}>
         {/* Scope Switcher Header */}
         <div className="px-10 py-6 border-b border-zinc-50 bg-white z-10 sticky top-0">
+          <div className="mb-4 p-2 bg-gradient-to-r from-indigo-50 to-purple-50 rounded-lg border border-indigo-100 flex items-center justify-between">
+             <div className="flex items-center gap-2">
+                <span className="text-[10px] font-bold uppercase tracking-widest text-indigo-400">Theme Check</span>
+                <span className="text-[11px] text-indigo-900 font-medium">See how tasks look in:</span>
+             </div>
+             <div className="flex items-center gap-2">
+                <a href="/hub/tasks/opt1" className="px-2 py-1 rounded bg-white text-[9px] font-bold text-indigo-600 uppercase border border-indigo-100 hover:shadow-sm">Visual</a>
+                <a href="/hub/tasks/opt2" className="px-2 py-1 rounded bg-white text-[9px] font-bold text-indigo-600 uppercase border border-indigo-100 hover:shadow-sm">Text</a>
+                <a href="/hub/tasks/opt3" className="px-2 py-1 rounded bg-white text-[9px] font-bold text-indigo-600 uppercase border border-indigo-100 hover:shadow-sm">Data</a>
+             </div>
+          </div>
+
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-4">
               <HubScopeSwitcher

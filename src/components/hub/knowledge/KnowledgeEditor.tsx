@@ -17,31 +17,31 @@ export function KnowledgeEditor({ selectedItem, contextLabel }: KnowledgeEditorP
 
   return (
     <div className="h-full flex flex-col bg-white relative min-w-0">
-      <div className="h-12 px-8 flex items-center justify-between border-b border-zinc-100 bg-white z-10 shrink-0">
+      <div className="h-11 px-5 flex items-center justify-between border-b border-zinc-100 bg-white z-10 shrink-0">
         {selectedItem ? (
           <>
-            <div className="flex items-center gap-4">
-              <span className="text-[10px] text-zinc-400 uppercase font-bold tracking-[0.15em]">
+            <div className="flex items-center gap-2 min-w-0 text-[13px]">
+              <span className="text-zinc-400 shrink-0">
                 {contextLabel}
               </span>
-              <span className="text-zinc-200">/</span>
-              <span className="text-[11px] text-zinc-700 font-medium truncate max-w-[200px]">
+              <span className="text-zinc-300">/</span>
+              <span className="text-zinc-700 font-medium truncate">
                 {selectedItem.name}
               </span>
               {isSaving && (
-                <span className="text-[9px] text-zinc-300 font-medium animate-pulse">Saving...</span>
+                <span className="text-[11px] text-zinc-300 animate-pulse ml-1">Saving...</span>
               )}
             </div>
-            <div className="flex items-center bg-zinc-100 rounded-lg p-0.5">
+            <div className="flex items-center bg-zinc-100 rounded-md p-0.5">
               <button
                 onClick={() => setMode('preview')}
-                className={`px-3 py-1 rounded-md text-[10px] font-bold uppercase tracking-wider transition-all ${mode === 'preview' ? 'bg-white text-zinc-800 shadow-sm' : 'text-zinc-400 hover:text-zinc-600'}`}
+                className={`px-2.5 py-1 rounded text-[11px] font-medium transition-all ${mode === 'preview' ? 'bg-white text-zinc-800 shadow-sm' : 'text-zinc-400 hover:text-zinc-600'}`}
               >
                 Preview
               </button>
               <button
                 onClick={() => setMode('edit')}
-                className={`px-3 py-1 rounded-md text-[10px] font-bold uppercase tracking-wider transition-all ${mode === 'edit' ? 'bg-white text-zinc-800 shadow-sm' : 'text-zinc-400 hover:text-zinc-600'}`}
+                className={`px-2.5 py-1 rounded text-[11px] font-medium transition-all ${mode === 'edit' ? 'bg-white text-zinc-800 shadow-sm' : 'text-zinc-400 hover:text-zinc-600'}`}
               >
                 Edit
               </button>

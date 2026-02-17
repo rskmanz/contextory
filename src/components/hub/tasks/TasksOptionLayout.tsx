@@ -38,7 +38,20 @@ export function TasksOptionLayout({ children, title, subtitle }: { children: Rea
                     </Link>
                     <Link
                         href="/hub/tasks/opt3"
-                        className={`px-3 py-1.5 rounded-md text-[10px] font-bold uppercase tracking-wider transition-all ${pathname === '/hub/tasks/opt3' ? 'bg-white text-amber-600 shadow-sm border border-zinc-100' : 'text-zinc-400 hover:text-zinc-600'}`}
+                        className={`px-3 py-1.5 rounded-md text-[10px] font-bold uppercase tracking-wider transition-all ${pathname === '/hub/tasks/opt3' ? 'bg-white text-zinc-900 shadow-sm border border-zinc-100' : 'text-zinc-400 hover:text-zinc-600'}`}
+                    >
+                        Linear Style
+                    </Link>
+                    <div className="w-px h-3 bg-zinc-200 mx-1" />
+                    <Link
+                        href="/hub/tasks/opt4"
+                        className={`px-3 py-1.5 rounded-md text-[10px] font-bold uppercase tracking-wider transition-all ${pathname === '/hub/tasks/opt4' ? 'bg-white text-emerald-600 shadow-sm border border-zinc-100' : 'text-emerald-600/60 hover:text-emerald-600'}`}
+                    >
+                        Refined
+                    </Link>
+                    <Link
+                        href="/hub/tasks/opt6"
+                        className={`px-3 py-1.5 rounded-md text-[10px] font-bold uppercase tracking-wider transition-all ${pathname === '/hub/tasks/opt6' ? 'bg-white text-amber-600 shadow-sm border border-zinc-100' : 'text-zinc-400 hover:text-zinc-600'}`}
                     >
                         Data Grid
                     </Link>

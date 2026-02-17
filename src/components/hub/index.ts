@@ -1,5 +1,7 @@
 export { HubCard } from './HubCard';
 export { HubSidebar } from './HubSidebar';
+export { HubSidebarItem } from './HubSidebarItem';
+export { HubSidebarSection } from './HubSidebarSection';
 export { HubTreeView } from './HubTreeView';
 export type { FileNode } from './HubTreeView';
 export { HubScopeSwitcher } from './HubScopeSwitcher';
@@ -10,6 +12,11 @@ export { HubTabBar } from './HubTabBar';
 export type { Tab } from './HubTabBar';
 export { HubEditorView } from './HubEditorView';
 export { HubChatPanel } from './HubChatPanel';
+// Common layouts (reusable for Ideas, Tasks, Knowledge)
+export { HubContextBar } from './HubContextBar';
+export { HubOverviewList } from './HubOverviewList';
+export type { HubOverviewColumn } from './HubOverviewList';
+export { HubWorkspaceLayout } from './HubWorkspaceLayout';
 // Ideas
 export { IdeasList } from './ideas/IdeasList';
 export { ContentSection } from './ideas/ContentSection';

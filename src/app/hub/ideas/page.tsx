@@ -169,7 +169,7 @@ export default function IdeasPage() {
   const activeTab = tabs.find(t => t.id === activeTabId);
 
   return (
-    <div className="flex h-full overflow-hidden bg-white">
+    <div className="flex h-full bg-white relative overflow-hidden">
       <IdeasList
         ideas={ideas}
         selectedId={selectedId}

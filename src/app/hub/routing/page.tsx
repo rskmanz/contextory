@@ -2,8 +2,7 @@
 
 import React, { useState, useEffect, useCallback } from 'react';
 import { AIChatPanel } from '@/components/AIChatPanel';
-import { HubLoadingState, RoutingRuleList, RoutingRuleDetail } from '@/components/hub';
-import { HubSidebar } from '@/components/hub';
+import { HubLoadingState, HubWorkspaceLayout, RoutingRuleList, RoutingRuleDetail } from '@/components/hub';
 import { fetchRoutingRules, fetchRoutingLogs } from '@/lib/hub-api';
 import type { RoutingRule, RoutingLog } from '@/types';
 
@@ -169,69 +168,39 @@ export default function RoutingPage() {
     : [];
 
   if (isLoading) {
-    return (
-      <div className="flex h-full bg-white overflow-hidden">
-        <HubSidebar width="w-80" className="z-20">
-          <div className="py-8 px-5">
-            <div className="px-3 mb-6">
-              <span className="text-[9px] font-bold text-zinc-300 uppercase tracking-[0.15em]">Active Skills</span>
-            </div>
-            <div className="space-y-3">
-              {[1, 2, 3].map(i => (
-                <div key={i} className="h-20 rounded-2xl bg-zinc-50 animate-pulse" />
-              ))}
-            </div>
-          </div>
-        </HubSidebar>
-        <HubLoadingState />
-        <AIChatPanel />
-      </div>
-    );
+    return <HubLoadingState message="Loading routing rules" />;
   }
 
-  return (
-    <div className="flex flex-col h-full bg-white overflow-hidden">
-      {/* Experimental Switcher Banner */}
-      <div className="bg-gradient-to-r from-indigo-50 to-purple-50 border-b border-indigo-100 px-6 py-2 flex items-center justify-between shrink-0">
-         <div className="flex items-center gap-2">
-            <span className="text-[10px] font-bold uppercase tracking-widest text-indigo-400">UI Experiments</span>
-            <span className="text-[11px] text-indigo-900 font-medium">Try the new Routing Themes:</span>
-         </div>
-         <div className="flex items-center gap-3">
-            <a href="/hub/routing/opt1" className="px-3 py-1 rounded bg-white border border-indigo-100 text-[10px] font-bold text-indigo-600 uppercase tracking-wide hover:shadow-sm transition-all hover:-translate-y-0.5">
-               Option 1: Visual
-            </a>
-            <a href="/hub/routing/opt2" className="px-3 py-1 rounded bg-white border border-indigo-100 text-[10px] font-bold text-indigo-600 uppercase tracking-wide hover:shadow-sm transition-all hover:-translate-y-0.5">
-               Option 2: Text
-            </a>
-             <a href="/hub/routing/opt3" className="px-3 py-1 rounded bg-white border border-indigo-100 text-[10px] font-bold text-indigo-600 uppercase tracking-wide hover:shadow-sm transition-all hover:-translate-y-0.5">
-               Option 3: Data
-            </a>
-         </div>
-      </div>
+  const sidebar = (
+    <RoutingRuleList
+      rules={rules}
+      selectedRuleId={selectedRuleId}
+      showNewRuleForm={showNewRuleForm}
+      newRule={newRule}
+      isCreating={isCreating}
+      onSelectRule={setSelectedRuleId}
+      onDeleteRule={handleDeleteRule}
+      onShowNewForm={() => setShowNewRuleForm(true)}
+      onNewRuleChange={setNewRule}
+      onCreateRule={handleCreateRule}
+      onCancelNewForm={() => setShowNewRuleForm(false)}
+    />
+  );
 
-      <div className="flex-1 flex overflow-hidden">
-        <RoutingRuleList
-            rules={rules}
-            selectedRuleId={selectedRuleId}
-            showNewRuleForm={showNewRuleForm}
-            newRule={newRule}
-            isCreating={isCreating}
-            onSelectRule={setSelectedRuleId}
-            onDeleteRule={handleDeleteRule}
-            onShowNewForm={() => setShowNewRuleForm(true)}
-            onNewRuleChange={setNewRule}
-            onCreateRule={handleCreateRule}
-            onCancelNewForm={() => setShowNewRuleForm(false)}
-        />
-        <RoutingRuleDetail
-            selectedRule={selectedRule}
-            filteredLogs={filteredLogs}
-            hasRules={rules.length > 0}
-            onUpdateRule={handleUpdateRule}
-        />
-        <AIChatPanel />
-      </div>
-    </div>
+  const content = (
+    <RoutingRuleDetail
+      selectedRule={selectedRule}
+      filteredLogs={filteredLogs}
+      hasRules={rules.length > 0}
+      onUpdateRule={handleUpdateRule}
+    />
+  );
+
+  return (
+    <HubWorkspaceLayout
+      sidebar={sidebar}
+      content={content}
+      chat={<AIChatPanel />}
+    />
   );
 }
