@@ -57,12 +57,12 @@ export default function LandingPage() {
 
           {/* Hero Visual — Demo Video */}
           <div className="mt-12 sm:mt-20 relative mx-auto max-w-3xl">
-            <div className="rounded-xl shadow-2xl border border-zinc-200 overflow-hidden relative z-10 bg-zinc-900">
+            <div className="rounded-xl shadow-2xl border border-zinc-200 overflow-hidden relative z-10 bg-zinc-900 aspect-video">
               <iframe
                 src="https://www.youtube-nocookie.com/embed/yityb3XfTGU?autoplay=1&mute=1&loop=1&playlist=yityb3XfTGU&controls=0&showinfo=0&rel=0"
                 allow="autoplay; encrypted-media"
                 allowFullScreen
-                className="w-full aspect-video"
+                className="w-full h-full border-0"
                 title="Contextory Demo"
               />
             </div>
