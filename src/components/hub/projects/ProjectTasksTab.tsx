@@ -1,7 +1,6 @@
 'use client';
 
 import React from 'react';
-import { HubCard } from '../HubCard';
 
 interface TaskData {
   id: string;
@@ -18,32 +17,40 @@ interface ProjectTasksTabProps {
   onSelectTask: (id: string) => void;
 }
 
+const STATUS_COLORS: Record<string, string> = {
+  'todo': 'bg-zinc-300',
+  'in-progress': 'bg-blue-500',
+  'done': 'bg-emerald-500',
+};
+
 export function ProjectTasksTab({ tasks, selectedTaskId, onSelectTask }: ProjectTasksTabProps) {
   if (tasks.length === 0) {
     return (
-      <div className="h-full overflow-y-auto p-16 bg-white no-scrollbar">
-        <div className="flex flex-col items-center justify-center h-full opacity-40 gap-4">
-          <div className="w-1.5 h-1.5 rounded-full bg-slate-900" />
-          <span className="text-[11px] font-bold text-zinc-400 uppercase tracking-[0.2em]">No tasks for this project</span>
-        </div>
+      <div className="h-full flex items-center justify-center">
+        <p className="text-[13px] text-zinc-400">No tasks for this project</p>
       </div>
     );
   }
 
   return (
-    <div className="h-full overflow-y-auto p-16 bg-white no-scrollbar">
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-2 xl:grid-cols-2 gap-8">
+    <div className="h-full overflow-y-auto p-5 no-scrollbar">
+      <div className="space-y-1">
         {tasks.map((task) => (
-          <HubCard
+          <button
             key={task.id}
-            title={task.title}
-            status={task.status}
-            category={task.category}
-            origin={task.origin}
-            projectName={task.projectName}
-            isSelected={selectedTaskId === task.id}
             onClick={() => onSelectTask(task.id)}
-          />
+            className={`w-full text-left px-4 py-3 rounded-md border transition-all ${
+              selectedTaskId === task.id
+                ? 'border-zinc-200 bg-zinc-50'
+                : 'border-transparent hover:bg-zinc-50/50'
+            }`}
+          >
+            <div className="flex items-center gap-3">
+              <span className={`w-2 h-2 rounded-full shrink-0 ${STATUS_COLORS[task.status] ?? 'bg-zinc-300'}`} />
+              <span className="text-[13px] font-medium text-zinc-800 truncate">{task.title}</span>
+              <span className="text-[11px] text-zinc-400 capitalize ml-auto shrink-0">{task.status}</span>
+            </div>
+          </button>
         ))}
       </div>
     </div>

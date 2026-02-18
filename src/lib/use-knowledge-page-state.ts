@@ -6,8 +6,6 @@ import { useHubObjects } from '@/lib/use-hub-objects';
 import type { FileNode } from '@/components/hub';
 import type { ObjectItem } from '@/types';
 
-export type ViewMode = 'overview' | 'workspace';
-
 export function useKnowledgePageState() {
   const { knowledgeObjectId, isReady } = useHubObjects();
   const items = useStore(s => s.items);
@@ -21,7 +19,6 @@ export function useKnowledgePageState() {
 
   const [selectedContext, setSelectedContext] = useState<string>('global');
   const [selectedFile, setSelectedFile] = useState<FileNode | null>(null);
-  const [viewMode, setViewMode] = useState<ViewMode>('overview');
 
   // Build tree data from real items grouped by folder
   const treesPerContext = useMemo(() => {
@@ -134,22 +131,11 @@ export function useKnowledgePageState() {
     });
 
     setSelectedFile({ id: newId, name: 'Untitled Document', type: 'file' });
-    setViewMode('workspace');
   }, [addItem, knowledgeObjectId, selectedContext, workspaces]);
 
   const handleSelectContext = useCallback((ctx: string) => {
     setSelectedContext(ctx);
     setSelectedFile(null);
-  }, []);
-
-  const enterWorkspace = useCallback((file: FileNode) => {
-    setSelectedFile(file);
-    setViewMode('workspace');
-  }, []);
-
-  const exitWorkspace = useCallback(() => {
-    setSelectedFile(null);
-    setViewMode('overview');
   }, []);
 
   return {
@@ -158,7 +144,6 @@ export function useKnowledgePageState() {
     knowledgeObjectId,
     selectedContext,
     selectedFile,
-    viewMode,
     // Derived
     activeTree,
     selectedItem,
@@ -176,9 +161,5 @@ export function useKnowledgePageState() {
     addItem,
     deleteItem,
     updateItem,
-    // View navigation
-    enterWorkspace,
-    exitWorkspace,
-    setViewMode,
   };
 }

@@ -1,12 +1,16 @@
 'use client';
 
-import React, { useState, useMemo, useCallback, useRef, useEffect } from 'react';
+import React, { useState, useMemo, useCallback } from 'react';
 import { AIChatPanel } from '@/components/AIChatPanel';
 import {
   HubLoadingState,
+  HubWorkspaceLayout,
   HubSidebar,
-  HubTreeView,
-  ProjectExplorer,
+  HubSidebarSection,
+  HubSidebarItem,
+  HubOverviewButton,
+  HubOverviewToolbar,
+  HubOverviewGrid,
   ProjectOverviewTab,
   ProjectTasksTab,
   ProjectKnowledgeTab,
@@ -16,6 +20,8 @@ import { useStore } from '@/lib/store';
 import { useHubObjects } from '@/lib/use-hub-objects';
 import type { Workspace } from '@/types';
 
+/* ── Page ─────────────────────────────────────────────────── */
+
 export default function ProjectsPage() {
   const { tasksObjectId, knowledgeObjectId, isReady } = useHubObjects();
   const workspaces = useStore(s => s.workspaces);
@@ -24,38 +30,25 @@ export default function ProjectsPage() {
   const updateWorkspace = useStore(s => s.updateWorkspace);
   const deleteWorkspace = useStore(s => s.deleteWorkspace);
 
-  const [selectedWorkspace, setSelectedWorkspace] = useState<Workspace | null>(null);
+  // 'overview' = projects grid, otherwise workspace ID = project detail
+  const [selectedView, setSelectedView] = useState<string>('overview');
   const [activeTab, setActiveTab] = useState<'overview' | 'tasks' | 'knowledge'>('overview');
   const [selectedTaskId, setSelectedTaskId] = useState<string | null>(null);
   const [selectedFile, setSelectedFile] = useState<FileNode | null>(null);
 
-  const activeWorkspace = selectedWorkspace ?? (workspaces.length > 0 ? workspaces[0] : null);
+  const isOverview = selectedView === 'overview';
+  const activeWorkspace = isOverview ? null : workspaces.find(w => w.id === selectedView) ?? null;
 
-  const handleCreateProject = useCallback(async () => {
-    const id = await addWorkspace({ name: 'New Project', icon: '', gradient: '', category: '' });
-    const created = { id, name: 'New Project', icon: '', gradient: '', category: '' } as Workspace;
-    setSelectedWorkspace(created);
-  }, [addWorkspace]);
+  /* ── Derived data ──────────────────────────────────────── */
 
-  const handleRenameProject = useCallback(async (id: string, name: string) => {
-    await updateWorkspace(id, { name });
-  }, [updateWorkspace]);
-
-  const handleDeleteProject = useCallback(async (id: string) => {
-    await deleteWorkspace(id);
-    if (selectedWorkspace?.id === id) {
-      setSelectedWorkspace(null);
-    }
-  }, [deleteWorkspace, selectedWorkspace]);
-
-  const projectTasks = useMemo(() => {
-    if (!activeWorkspace || !tasksObjectId) return [];
+  const getProjectTasks = useCallback((ws: Workspace) => {
+    if (!tasksObjectId) return [];
     return items
       .filter(i => i.objectId === tasksObjectId)
       .filter(i => {
         const projName = (i.fieldValues?.projectName as string) || '';
         const origin = (i.fieldValues?.origin as string) || 'global';
-        return origin === 'project' && projName === activeWorkspace.name;
+        return origin === 'project' && projName === ws.name;
       })
       .map(item => ({
         id: item.id,
@@ -63,18 +56,17 @@ export default function ProjectsPage() {
         status: (item.fieldValues?.status as string) || 'todo',
         category: (item.fieldValues?.category as string) || '',
         origin: 'project',
-        projectName: activeWorkspace.name,
+        projectName: ws.name,
       }));
-  }, [items, tasksObjectId, activeWorkspace]);
+  }, [items, tasksObjectId]);
 
-  const knowledgeTree = useMemo(() => {
-    if (!activeWorkspace || !knowledgeObjectId) return [] as FileNode[];
-
+  const getKnowledgeTree = useCallback((ws: Workspace): FileNode[] => {
+    if (!knowledgeObjectId) return [];
     const knowledgeItems = items.filter(i => i.objectId === knowledgeObjectId);
     const projectItems = knowledgeItems.filter(i => {
       const projName = (i.fieldValues?.projectName as string) || '';
       const origin = (i.fieldValues?.origin as string) || 'global';
-      return origin === 'project' && projName === activeWorkspace.name;
+      return origin === 'project' && projName === ws.name;
     });
 
     const folders: Record<string, FileNode> = {};
@@ -82,166 +74,210 @@ export default function ProjectsPage() {
       const folder = (item.fieldValues?.folder as string) || 'Unsorted';
       if (!folders[folder]) {
         folders[folder] = {
-          id: `folder-${activeWorkspace.id}-${folder}`,
+          id: `folder-${ws.id}-${folder}`,
           name: folder,
           type: 'folder',
           children: [],
         };
       }
       folders[folder].children = folders[folder].children || [];
-      folders[folder].children.push({
-        id: item.id,
-        name: item.name,
-        type: 'file',
-      });
+      folders[folder].children.push({ id: item.id, name: item.name, type: 'file' });
     }
-
     return Object.values(folders);
-  }, [items, knowledgeObjectId, activeWorkspace]);
+  }, [items, knowledgeObjectId]);
+
+  const projectTasks = useMemo(() => {
+    if (!activeWorkspace) return [];
+    return getProjectTasks(activeWorkspace);
+  }, [activeWorkspace, getProjectTasks]);
+
+  const knowledgeTree = useMemo(() => {
+    if (!activeWorkspace) return [] as FileNode[];
+    return getKnowledgeTree(activeWorkspace);
+  }, [activeWorkspace, getKnowledgeTree]);
 
   const selectedItem = useMemo(() => {
     if (!selectedFile || selectedFile.type === 'folder') return null;
     return items.find(i => i.id === selectedFile.id) ?? null;
   }, [selectedFile, items]);
 
-  // Editable header state
-  const [isEditingHeader, setIsEditingHeader] = useState(false);
-  const [editHeaderName, setEditHeaderName] = useState('');
-  const headerInputRef = useRef<HTMLInputElement>(null);
+  /* ── Actions ──────────────────────────────────────────── */
 
-  useEffect(() => {
-    if (isEditingHeader && headerInputRef.current) {
-      headerInputRef.current.focus();
-      headerInputRef.current.select();
+  const handleCreateProject = useCallback(async () => {
+    const id = await addWorkspace({ name: 'New Project', icon: '', gradient: '', category: '' });
+    setSelectedView(id);
+    setActiveTab('overview');
+  }, [addWorkspace]);
+
+  const handleDeleteProject = useCallback(async (id: string) => {
+    await deleteWorkspace(id);
+    if (selectedView === id) {
+      setSelectedView('overview');
     }
-  }, [isEditingHeader]);
+  }, [deleteWorkspace, selectedView]);
 
-  const commitHeaderRename = () => {
-    const trimmed = editHeaderName.trim();
-    if (trimmed && activeWorkspace && trimmed !== activeWorkspace.name) {
-      handleRenameProject(activeWorkspace.id, trimmed);
-    }
-    setIsEditingHeader(false);
-  };
-
-  const handleSelectWorkspace = (ws: Workspace) => {
-    setSelectedWorkspace(ws);
+  const handleSelectProject = useCallback((wsId: string) => {
+    setSelectedView(wsId);
+    setActiveTab('overview');
     setSelectedTaskId(null);
     setSelectedFile(null);
-    setIsEditingHeader(false);
-  };
+  }, []);
+
+  /* ── Loading ──────────────────────────────────────────── */
 
   if (!isReady) {
     return <HubLoadingState message="Loading projects" />;
   }
 
-  return (
-    <div className="flex h-full bg-white overflow-hidden">
-      <ProjectExplorer
-        workspaces={workspaces}
-        activeWorkspaceId={activeWorkspace?.id}
-        onSelectWorkspace={handleSelectWorkspace}
-        onCreateProject={handleCreateProject}
-        onRenameProject={handleRenameProject}
-        onDeleteProject={handleDeleteProject}
-      />
+  /* ── Sidebar ──────────────────────────────────────────── */
 
-      {/* Knowledge sub-explorer sidebar */}
-      {activeTab === 'knowledge' && (
-        <HubSidebar width="w-64" className="z-20">
-          <div className="py-8 px-4">
-            {knowledgeTree.length === 0 ? (
-              <div className="flex flex-col items-center justify-center py-16 opacity-40 gap-3">
-                <div className="w-1 h-1 rounded-full bg-slate-900" />
-                <span className="text-[10px] font-bold text-zinc-400 uppercase tracking-[0.2em]">No documents</span>
-              </div>
-            ) : (
-              <HubTreeView
-                nodes={knowledgeTree}
-                selectedId={selectedFile?.id ?? null}
-                onSelect={(n) => setSelectedFile(n)}
+  const sidebar = (
+    <HubSidebar width="w-56">
+      <HubOverviewButton isActive={isOverview} onClick={() => setSelectedView('overview')} />
+
+      <div className="py-3 px-3">
+        <HubSidebarSection label="Projects" count={workspaces.length} onAdd={handleCreateProject}>
+          {workspaces.length === 0 ? (
+            <div className="py-4 text-center">
+              <p className="text-[11px] text-zinc-300">No projects</p>
+            </div>
+          ) : (
+            workspaces.map(ws => (
+              <HubSidebarItem
+                key={ws.id}
+                id={ws.id}
+                name={ws.name}
+                icon={ws.icon ? <span className="text-[12px]">{ws.icon}</span> : undefined}
+                isSelected={selectedView === ws.id}
+                onSelect={() => handleSelectProject(ws.id)}
+                onRename={(id, name) => updateWorkspace(id, { name })}
+                onDelete={(id) => handleDeleteProject(id)}
               />
-            )}
-          </div>
-        </HubSidebar>
-      )}
+            ))
+          )}
+        </HubSidebarSection>
+      </div>
+    </HubSidebar>
+  );
 
-      {/* Main Content */}
-      <div className="flex-1 flex flex-col bg-white overflow-hidden relative min-w-0">
-        {activeWorkspace && (
-          <>
-            <div className="h-16 px-10 flex items-center justify-between border-b border-zinc-50 bg-white sticky top-0 z-10 shrink-0">
-              <div className="flex items-center gap-12">
-                {isEditingHeader ? (
-                  <input
-                    ref={headerInputRef}
-                    value={editHeaderName}
-                    onChange={(e) => setEditHeaderName(e.target.value)}
-                    onBlur={commitHeaderRename}
-                    onKeyDown={(e) => {
-                      if (e.key === 'Enter') commitHeaderRename();
-                      if (e.key === 'Escape') setIsEditingHeader(false);
-                    }}
-                    className="text-[10px] font-black text-slate-900 uppercase tracking-[0.4em] bg-white border border-zinc-200 rounded-md px-2 py-0.5 outline-none focus:border-zinc-400"
-                  />
-                ) : (
-                  <span
-                    className="text-[10px] font-black text-slate-900 uppercase tracking-[0.4em] cursor-text hover:bg-zinc-50 rounded-md px-2 py-0.5 -mx-2 transition-colors"
-                    onClick={() => {
-                      setEditHeaderName(activeWorkspace.name);
-                      setIsEditingHeader(true);
-                    }}
-                  >
-                    {activeWorkspace.icon ? `${activeWorkspace.icon} ` : ''}{activeWorkspace.name}
-                  </span>
-                )}
-                <div className="flex items-center gap-8 border-l border-zinc-50 pl-10">
-                  {['overview', 'tasks', 'knowledge'].map((tab) => (
-                    <button
-                      key={tab}
-                      onClick={() => setActiveTab(tab as 'overview' | 'tasks' | 'knowledge')}
-                      className={`text-[10px] font-black uppercase tracking-[0.3em] pb-1 transition-all border-b-2 ${activeTab === tab ? 'text-slate-900 border-slate-900' : 'text-zinc-300 border-transparent hover:text-zinc-500'}`}
-                    >
-                      {tab}
-                    </button>
-                  ))}
+  /* ── Content ──────────────────────────────────────────── */
+
+  const TABS = ['overview', 'tasks', 'knowledge'] as const;
+
+  const content = isOverview ? (
+    <>
+      <HubOverviewToolbar
+        title="Projects"
+        count={workspaces.length}
+        countLabel="projects"
+      >
+        <button
+          onClick={handleCreateProject}
+          className="h-7 px-3 bg-[#5E6AD2] text-white text-[11px] font-medium rounded-md hover:bg-[#4F5BC0] transition-colors flex items-center gap-1.5"
+        >
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"><path d="M12 5v14M5 12h14"/></svg>
+          Project
+        </button>
+      </HubOverviewToolbar>
+      <div className="flex-1 overflow-y-auto px-5 py-5 no-scrollbar">
+        <HubOverviewGrid
+          items={workspaces}
+          renderCard={(ws) => {
+            const tasks = getProjectTasks(ws);
+            const tree = getKnowledgeTree(ws);
+            const docCount = tree.reduce((acc, f) => acc + (f.children?.length || 0), 0);
+            return (
+              <>
+                <div className="flex items-center gap-2 mb-3">
+                  {ws.icon && <span className="text-sm">{ws.icon}</span>}
+                  <span className="text-[13px] font-semibold text-zinc-800 truncate">{ws.name}</span>
                 </div>
-              </div>
-            </div>
-
-            <div className="flex-1 overflow-hidden relative">
-              {activeTab === 'overview' && (
-                <ProjectOverviewTab
-                  workspace={activeWorkspace}
-                  taskCount={projectTasks.length}
-                  knowledgeTree={knowledgeTree}
-                />
-              )}
-              {activeTab === 'tasks' && (
-                <ProjectTasksTab
-                  tasks={projectTasks}
-                  selectedTaskId={selectedTaskId}
-                  onSelectTask={setSelectedTaskId}
-                />
-              )}
-              {activeTab === 'knowledge' && (
-                <ProjectKnowledgeTab
-                  selectedItem={selectedItem}
-                  workspaceName={activeWorkspace.name}
-                />
-              )}
-            </div>
-          </>
-        )}
-
-        {!activeWorkspace && (
-          <div className="flex-1 flex items-center justify-center opacity-10">
-            <div className="w-1.5 h-1.5 rounded-full bg-slate-900 animate-pulse" />
+                <div className="flex items-center gap-4 text-[11px] text-zinc-400">
+                  <span>{tasks.length} tasks</span>
+                  <span>{docCount} docs</span>
+                  {ws.category && (
+                    <span className="text-zinc-300">{ws.category}</span>
+                  )}
+                </div>
+              </>
+            );
+          }}
+          onClickItem={(ws) => handleSelectProject(ws.id)}
+          emptyTitle="No projects yet"
+          emptyAction={{ label: 'Create your first project', onClick: handleCreateProject }}
+        />
+      </div>
+    </>
+  ) : activeWorkspace ? (
+    <>
+      {/* Header with breadcrumb + tabs */}
+      <div className="h-11 px-5 flex items-center justify-between border-b border-zinc-100 bg-white shrink-0">
+        <div className="flex items-center gap-3">
+          <div className="flex items-center gap-2 text-[13px] min-w-0">
+            <button
+              onClick={() => setSelectedView('overview')}
+              className="text-zinc-400 hover:text-zinc-600 transition-colors"
+            >
+              Projects
+            </button>
+            <span className="text-zinc-300">/</span>
+            <span className="text-zinc-700 font-medium truncate">
+              {activeWorkspace.icon ? `${activeWorkspace.icon} ` : ''}{activeWorkspace.name}
+            </span>
           </div>
-        )}
+          <div className="flex items-center gap-1 ml-4 bg-zinc-100 rounded-md p-0.5">
+            {TABS.map(tab => (
+              <button
+                key={tab}
+                onClick={() => setActiveTab(tab)}
+                className={`px-2.5 py-1 rounded text-[11px] font-medium capitalize transition-all ${
+                  activeTab === tab
+                    ? 'bg-white text-zinc-800 shadow-sm'
+                    : 'text-zinc-400 hover:text-zinc-600'
+                }`}
+              >
+                {tab}
+              </button>
+            ))}
+          </div>
+        </div>
       </div>
 
-      <AIChatPanel />
+      {/* Tab content */}
+      <div className="flex-1 overflow-hidden relative">
+        {activeTab === 'overview' && (
+          <ProjectOverviewTab
+            workspace={activeWorkspace}
+            taskCount={projectTasks.length}
+            knowledgeTree={knowledgeTree}
+          />
+        )}
+        {activeTab === 'tasks' && (
+          <ProjectTasksTab
+            tasks={projectTasks}
+            selectedTaskId={selectedTaskId}
+            onSelectTask={setSelectedTaskId}
+          />
+        )}
+        {activeTab === 'knowledge' && (
+          <ProjectKnowledgeTab
+            selectedItem={selectedItem}
+            workspaceName={activeWorkspace.name}
+          />
+        )}
+      </div>
+    </>
+  ) : (
+    <div className="flex-1 flex items-center justify-center">
+      <p className="text-[13px] text-zinc-400">Select a project</p>
     </div>
+  );
+
+  return (
+    <HubWorkspaceLayout
+      sidebar={sidebar}
+      content={content}
+      chat={<AIChatPanel />}
+    />
   );
 }

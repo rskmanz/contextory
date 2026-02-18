@@ -8,6 +8,9 @@ import {
   HubSidebar,
   HubSidebarSection,
   HubSidebarItem,
+  HubOverviewButton,
+  HubOverviewToolbar,
+  VIEW_BOARD_TABLE,
   TaskBoard,
   TaskTable,
 } from '@/components/hub';
@@ -19,34 +22,7 @@ import type { ObjectItem } from '@/types';
 
 /* ── Types ────────────────────────────────────────────────── */
 
-type ViewMode = 'overview' | 'workspace';
-type OverviewView = 'board' | 'table';
-
 const SCOPE_OPTIONS = ['all', 'global', 'projects'] as const;
-
-const VIEW_OPTIONS: { key: OverviewView; label: string; icon: React.ReactNode }[] = [
-  {
-    key: 'board',
-    label: 'Board',
-    icon: (
-      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-        <rect x="3" y="3" width="7" height="7" rx="1" /><rect x="14" y="3" width="7" height="7" rx="1" />
-        <rect x="3" y="14" width="7" height="7" rx="1" /><rect x="14" y="14" width="7" height="7" rx="1" />
-      </svg>
-    ),
-  },
-  {
-    key: 'table',
-    label: 'Table',
-    icon: (
-      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-        <line x1="3" y1="6" x2="21" y2="6" /><line x1="3" y1="12" x2="21" y2="12" /><line x1="3" y1="18" x2="21" y2="18" />
-      </svg>
-    ),
-  },
-];
-
-/* ── Status dot for sidebar ──────────────────────────────── */
 
 function StatusDot({ status }: { status: string }) {
   const color = STATUS_DOT[status] ?? 'bg-zinc-300';
@@ -66,10 +42,13 @@ export default function TasksPage() {
   const deleteWorkspace = useStore(s => s.deleteWorkspace);
   const workspaces = useStore(s => s.workspaces);
 
-  const [viewMode, setViewMode] = useState<ViewMode>('overview');
-  const [overviewView, setOverviewView] = useState<OverviewView>('board');
+  // 'overview' = show board/table, otherwise task ID = show detail
+  const [selectedView, setSelectedView] = useState<string>('overview');
+  const [overviewView, setOverviewView] = useState('board');
   const [scope, setScope] = useState<string>('all');
-  const [selectedTaskId, setSelectedTaskId] = useState<string | null>(null);
+
+  const isOverview = selectedView === 'overview';
+  const selectedTaskId = isOverview ? null : selectedView;
 
   const allTasks = useMemo(() => {
     if (!tasksObjectId) return [];
@@ -113,16 +92,13 @@ export default function TasksPage() {
         ...(isProject ? { projectName } : {}),
       },
     });
-    setSelectedTaskId(newId);
-    if (viewMode === 'overview') {
-      setViewMode('workspace');
-    }
-  }, [tasksObjectId, addItem, viewMode]);
+    setSelectedView(newId);
+  }, [tasksObjectId, addItem]);
 
   const handleDeleteTask = useCallback(async (id: string) => {
     await deleteItem(id);
     if (selectedTaskId === id) {
-      setSelectedTaskId(null);
+      setSelectedView('overview');
     }
   }, [deleteItem, selectedTaskId]);
 
@@ -155,122 +131,20 @@ export default function TasksPage() {
     }
   }, [deleteWorkspace, workspaces]);
 
-  const enterWorkspace = useCallback((taskId: string) => {
-    setSelectedTaskId(taskId);
-    setViewMode('workspace');
-  }, []);
-
-  const exitWorkspace = useCallback(() => {
-    setSelectedTaskId(null);
-    setViewMode('overview');
-  }, []);
-
   /* ── Loading ──────────────────────────────────────────── */
 
   if (!isReady) {
     return <HubLoadingState message="Loading tasks" />;
   }
 
-  /* ── Overview mode ────────────────────────────────────── */
-
-  if (viewMode === 'overview') {
-    return (
-      <div className="flex flex-col h-full bg-white selection:bg-[#5E6AD2]/20">
-        {/* Header bar */}
-        <div className="h-12 px-5 flex items-center justify-between border-b border-zinc-100 bg-white shrink-0">
-          <div className="flex items-center gap-3">
-            <span className="text-[13px] font-semibold text-zinc-800">Tasks</span>
-            <span className="text-[11px] text-zinc-400 tabular-nums">{allTasks.length} tasks</span>
-          </div>
-          <div className="flex items-center gap-3">
-            {/* Scope pills */}
-            <div className="flex items-center bg-zinc-100 rounded-md p-0.5">
-              {SCOPE_OPTIONS.map(opt => (
-                <button
-                  key={opt}
-                  onClick={() => setScope(opt)}
-                  className={`px-2.5 py-1 rounded transition-all text-[11px] font-medium ${
-                    scope === opt
-                      ? 'bg-white text-zinc-800 shadow-sm'
-                      : 'text-zinc-400 hover:text-zinc-600'
-                  }`}
-                >
-                  {opt.charAt(0).toUpperCase() + opt.slice(1)}
-                </button>
-              ))}
-            </div>
-
-            {/* View toggle */}
-            <div className="flex items-center bg-zinc-100 rounded-md p-0.5">
-              {VIEW_OPTIONS.map(opt => (
-                <button
-                  key={opt.key}
-                  onClick={() => setOverviewView(opt.key)}
-                  className={`p-1.5 rounded transition-all ${
-                    overviewView === opt.key
-                      ? 'bg-white text-zinc-800 shadow-sm'
-                      : 'text-zinc-400 hover:text-zinc-600'
-                  }`}
-                  title={opt.label}
-                >
-                  {opt.icon}
-                </button>
-              ))}
-            </div>
-
-            {/* Action buttons */}
-            <button
-              onClick={handleCreateProject}
-              className="h-7 px-3 bg-zinc-100 text-zinc-600 text-[11px] font-medium rounded-md hover:bg-zinc-200 transition-colors flex items-center gap-1.5"
-            >
-              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"><path d="M12 5v14M5 12h14"/></svg>
-              Project
-            </button>
-            <button
-              onClick={() => handleAddTask()}
-              className="h-7 px-3 bg-[#5E6AD2] text-white text-[11px] font-medium rounded-md hover:bg-[#4F5BC0] transition-colors flex items-center gap-1.5"
-            >
-              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"><path d="M12 5v14M5 12h14"/></svg>
-              Task
-            </button>
-          </div>
-        </div>
-
-        {/* Content */}
-        <div className="flex-1 overflow-y-auto px-5 py-5 no-scrollbar">
-          {overviewView === 'board' ? (
-            <TaskBoard
-              tasks={allTasks}
-              scope={scope}
-              selectedTaskId={selectedTaskId}
-              onSelectTask={enterWorkspace}
-              onRenameProject={handleRenameProject}
-              onDeleteProject={handleDeleteProject}
-              onAddTask={(projName) => handleAddTask(projName || undefined)}
-              onDeleteTask={handleDeleteTask}
-              onStatusChange={handleStatusChange}
-              workspaces={workspaces}
-            />
-          ) : (
-            <TaskTable
-              tasks={allTasks}
-              scope={scope}
-              selectedTaskId={selectedTaskId}
-              onSelectTask={enterWorkspace}
-              onDeleteTask={handleDeleteTask}
-            />
-          )}
-        </div>
-      </div>
-    );
-  }
-
-  /* ── Workspace mode ───────────────────────────────────── */
+  /* ── Sidebar ──────────────────────────────────────────── */
 
   const sidebar = (
-    <HubSidebar width="w-56">
+    <HubSidebar width="w-48">
+      <HubOverviewButton isActive={isOverview} onClick={() => setSelectedView('overview')} />
+
       <div className="py-3 px-3 space-y-4">
-        {/* Scope filter */}
+        {/* Scope */}
         <HubSidebarSection label="Scope">
           {SCOPE_OPTIONS.map(s => (
             <HubSidebarItem
@@ -299,33 +173,65 @@ export default function TasksPage() {
           ))}
         </HubSidebarSection>
 
-        {/* Task list */}
-        <HubSidebarSection label="Tasks" count={filteredTasks.length} onAdd={() => handleAddTask()}>
-          {filteredTasks.length === 0 ? (
-            <div className="py-4 text-center">
-              <p className="text-[11px] text-zinc-300">No tasks</p>
-            </div>
-          ) : (
-            filteredTasks.map(task => (
-              <HubSidebarItem
-                key={task.id}
-                id={task.id}
-                name={task.title}
-                icon={<StatusDot status={task.status} />}
-                isSelected={selectedTaskId === task.id}
-                onSelect={() => setSelectedTaskId(task.id)}
-                onDelete={(id) => handleDeleteTask(id)}
-              />
-            ))
-          )}
-        </HubSidebarSection>
       </div>
     </HubSidebar>
   );
 
-  const content = (
+  /* ── Content ──────────────────────────────────────────── */
+
+  const content = isOverview ? (
     <>
-      <div className="h-11 px-5 flex items-center justify-between border-b border-zinc-100 bg-white shrink-0">
+      <HubOverviewToolbar
+        title="Tasks"
+        count={allTasks.length}
+        countLabel="tasks"
+        viewOptions={VIEW_BOARD_TABLE}
+        activeView={overviewView}
+        onViewChange={setOverviewView}
+      >
+        <button
+          onClick={handleCreateProject}
+          className="h-7 px-3 bg-zinc-100 text-zinc-600 text-[11px] font-medium rounded-md hover:bg-zinc-200 transition-colors flex items-center gap-1.5"
+        >
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"><path d="M12 5v14M5 12h14"/></svg>
+          Project
+        </button>
+        <button
+          onClick={() => handleAddTask()}
+          className="h-7 px-3 bg-[#5E6AD2] text-white text-[11px] font-medium rounded-md hover:bg-[#4F5BC0] transition-colors flex items-center gap-1.5"
+        >
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"><path d="M12 5v14M5 12h14"/></svg>
+          Task
+        </button>
+      </HubOverviewToolbar>
+      <div className="flex-1 overflow-y-auto px-5 py-5 no-scrollbar">
+        {overviewView === 'board' ? (
+          <TaskBoard
+            tasks={allTasks}
+            scope={scope}
+            selectedTaskId={selectedTaskId}
+            onSelectTask={(id) => setSelectedView(id)}
+            onRenameProject={handleRenameProject}
+            onDeleteProject={handleDeleteProject}
+            onAddTask={(projName) => handleAddTask(projName || undefined)}
+            onDeleteTask={handleDeleteTask}
+            onStatusChange={handleStatusChange}
+            workspaces={workspaces}
+          />
+        ) : (
+          <TaskTable
+            tasks={allTasks}
+            scope={scope}
+            selectedTaskId={selectedTaskId}
+            onSelectTask={(id) => setSelectedView(id)}
+            onDeleteTask={handleDeleteTask}
+          />
+        )}
+      </div>
+    </>
+  ) : (
+    <>
+      <div className="h-11 px-5 flex items-center border-b border-zinc-100 bg-white shrink-0">
         <div className="flex items-center gap-2 text-[13px] min-w-0">
           <span className="text-zinc-400">Tasks</span>
           {selectedTask && (
@@ -350,8 +256,6 @@ export default function TasksPage() {
       sidebar={sidebar}
       content={content}
       chat={<AIChatPanel />}
-      onBack={exitWorkspace}
-      backLabel="Overview"
     />
   );
 }

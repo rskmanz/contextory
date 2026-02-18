@@ -26,6 +26,7 @@ interface RoutingRuleListProps {
   onNewRuleChange: (rule: NewRuleFormData) => void;
   onCreateRule: () => void;
   onCancelNewForm: () => void;
+  topContent?: React.ReactNode;
 }
 
 const OUTPUT_LABELS: Record<string, string> = {
@@ -134,9 +135,11 @@ export function RoutingRuleList({
   onNewRuleChange,
   onCreateRule,
   onCancelNewForm,
+  topContent,
 }: RoutingRuleListProps) {
   return (
     <HubSidebar width="w-56" className="z-20">
+      {topContent}
       <div className="py-3 px-3">
         <HubSidebarSection label="Rules" count={rules.length} onAdd={onShowNewForm}>
           {showNewRuleForm && (

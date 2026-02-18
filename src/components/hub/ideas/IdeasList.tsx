@@ -13,9 +13,10 @@ interface IdeasListProps {
   onAdd: () => void;
   onRename?: (id: string, name: string) => void;
   onDelete?: (id: string) => void;
+  topContent?: React.ReactNode;
 }
 
-export function IdeasList({ ideas, selectedId, onSelect, onAdd, onRename, onDelete }: IdeasListProps) {
+export function IdeasList({ ideas, selectedId, onSelect, onAdd, onRename, onDelete, topContent }: IdeasListProps) {
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editName, setEditName] = useState('');
   const [menuId, setMenuId] = useState<string | null>(null);
@@ -57,6 +58,7 @@ export function IdeasList({ ideas, selectedId, onSelect, onAdd, onRename, onDele
 
   return (
     <HubSidebar width="w-56" className="z-20">
+      {topContent}
       <div className="py-3 px-3">
         <HubSidebarSection label="Ideas" count={ideas.length} onAdd={onAdd}>
           {ideas.length === 0 ? (

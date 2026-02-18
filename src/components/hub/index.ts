@@ -13,10 +13,16 @@ export type { Tab } from './HubTabBar';
 export { HubEditorView } from './HubEditorView';
 export { HubChatPanel } from './HubChatPanel';
 // Common layouts (reusable for Ideas, Tasks, Knowledge)
-export { HubContextBar } from './HubContextBar';
 export { HubOverviewList } from './HubOverviewList';
 export type { HubOverviewColumn } from './HubOverviewList';
 export { HubWorkspaceLayout } from './HubWorkspaceLayout';
+// Overview shared components
+export { HubOverviewButton } from './HubOverviewButton';
+export { HubOverviewToolbar } from './HubOverviewToolbar';
+export { HubOverviewGrid } from './HubOverviewGrid';
+export { HubOverviewBoard } from './HubOverviewBoard';
+export { OVERVIEW_ICON, PLUS_ICON, LIST_ICON, GRID_ICON, BOARD_ICON, TABLE_ICON, VIEW_LIST_GRID_BOARD, VIEW_BOARD_TABLE } from './hub-constants';
+export type { ViewOption } from './hub-constants';
 // Ideas
 export { IdeasList } from './ideas/IdeasList';
 export { ContentSection } from './ideas/ContentSection';
@@ -32,13 +38,9 @@ export { TaskTable } from './tasks/TaskTable';
 export { TaskDetailSidebar } from './tasks/TaskDetailSidebar';
 export { TaskDetailContent } from './tasks/TaskDetailContent';
 // Knowledge
-export { KnowledgeContextSidebar } from './knowledge/KnowledgeContextSidebar';
-export { KnowledgeTreeSidebar } from './knowledge/KnowledgeTreeSidebar';
 export { KnowledgeEditor } from './knowledge/KnowledgeEditor';
 export { GitHubSyncPanel } from './knowledge/GitHubSyncPanel';
 // Projects
-export { ProjectSidebarItem } from './projects/ProjectSidebarItem';
-export { ProjectExplorer } from './projects/ProjectExplorer';
 export { ProjectOverviewTab } from './projects/ProjectOverviewTab';
 export { ProjectTasksTab } from './projects/ProjectTasksTab';
 export { ProjectKnowledgeTab } from './projects/ProjectKnowledgeTab';

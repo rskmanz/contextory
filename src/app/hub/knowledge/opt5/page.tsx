@@ -4,11 +4,11 @@ import React, { useMemo, useState } from 'react';
 import { AIChatPanel } from '@/components/AIChatPanel';
 import {
   HubLoadingState,
-  HubContextBar,
   HubOverviewList,
   HubWorkspaceLayout,
-  KnowledgeContextSidebar,
-  KnowledgeTreeSidebar,
+  HubSidebar,
+  HubSidebarItem,
+  HubSidebarSection,
   KnowledgeEditor,
   GitHubSyncPanel,
 } from '@/components/hub';

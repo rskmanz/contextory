@@ -2,11 +2,12 @@
 
 import React, { useState, useEffect, useCallback } from 'react';
 import { AIChatPanel } from '@/components/AIChatPanel';
-import { HubLoadingState, HubWorkspaceLayout, RoutingRuleList, RoutingRuleDetail } from '@/components/hub';
+import { HubLoadingState, HubWorkspaceLayout, HubOverviewButton, HubOverviewToolbar, HubOverviewGrid, RoutingRuleList, RoutingRuleDetail } from '@/components/hub';
 import { fetchRoutingRules, fetchRoutingLogs } from '@/lib/hub-api';
 import type { RoutingRule, RoutingLog } from '@/types';
 
-// Demo data — rich pipeline steps with prompts, tools, triggers
+/* ── Demo data ───────────────────────────────────────────── */
+
 const DEMO_RULES: RoutingRule[] = [
   {
     id: 'rule-meeting',
@@ -85,11 +86,29 @@ const DEMO_LOGS: RoutingLog[] = [
   { id: 'log-8', routingRuleId: 'rule-task-extract', sourceItemId: 'Client Feedback Email', outputItemIds: [], target: 'tasks', status: 'processing', createdAt: new Date(now - 5 * 60000).toISOString() },
 ];
 
+const OUTPUT_LABELS: Record<string, string> = {
+  tasks: 'Tasks',
+  knowledge: 'Knowledge',
+  both: 'Both',
+};
+
+const TRIGGER_LABELS: Record<string, string> = {
+  'tag-match': 'Tag Match',
+  'on-create': 'On Create',
+  'schedule': 'Schedule',
+  'manual': 'Manual',
+  'webhook': 'Webhook',
+  'email-receive': 'Email',
+  'form-submit': 'Form',
+};
+
+/* ── Page ─────────────────────────────────────────────────── */
+
 export default function RoutingPage() {
   const [rules, setRules] = useState<RoutingRule[]>([]);
   const [logs, setLogs] = useState<RoutingLog[]>([]);
   const [isLoading, setIsLoading] = useState(true);
-  const [selectedRuleId, setSelectedRuleId] = useState<string | null>(null);
+  const [selectedView, setSelectedView] = useState<string>('overview');
   const [showNewRuleForm, setShowNewRuleForm] = useState(false);
   const [newRule, setNewRule] = useState({
     name: '',
@@ -100,6 +119,8 @@ export default function RoutingPage() {
   });
   const [isCreating, setIsCreating] = useState(false);
 
+  const isOverview = selectedView === 'overview';
+  const selectedRuleId = isOverview ? null : selectedView;
   const selectedRule = rules.find(r => r.id === selectedRuleId);
 
   const loadData = useCallback(async () => {
@@ -109,21 +130,15 @@ export default function RoutingPage() {
         fetchRoutingRules().catch(() => []),
         fetchRoutingLogs().catch(() => []),
       ]);
-      const finalRules = rulesData.length > 0 ? rulesData : DEMO_RULES;
-      const finalLogs = logsData.length > 0 ? logsData : DEMO_LOGS;
-      setRules(finalRules);
-      setLogs(finalLogs);
-      if (finalRules.length > 0 && !selectedRuleId) {
-        setSelectedRuleId(finalRules[0].id);
-      }
+      setRules(rulesData.length > 0 ? rulesData : DEMO_RULES);
+      setLogs(logsData.length > 0 ? logsData : DEMO_LOGS);
     } catch {
       setRules(DEMO_RULES);
       setLogs(DEMO_LOGS);
-      setSelectedRuleId(DEMO_RULES[0].id);
     } finally {
       setIsLoading(false);
     }
-  }, [selectedRuleId]);
+  }, []);
 
   useEffect(() => {
     loadData();
@@ -149,7 +164,7 @@ export default function RoutingPage() {
       scope: 'global',
     };
     setRules(prev => [...prev, created]);
-    setSelectedRuleId(created.id);
+    setSelectedView(created.id);
     setShowNewRuleForm(false);
     setNewRule({ name: '', tag: '', description: '', outputTarget: 'knowledge', status: 'active' });
     setIsCreating(false);
@@ -157,9 +172,8 @@ export default function RoutingPage() {
 
   const handleDeleteRule = (id: string) => {
     setRules(prev => prev.filter(r => r.id !== id));
-    if (selectedRuleId === id) {
-      const remaining = rules.filter(r => r.id !== id);
-      setSelectedRuleId(remaining.length > 0 ? remaining[0].id : null);
+    if (selectedView === id) {
+      setSelectedView('overview');
     }
   };
 
@@ -171,6 +185,12 @@ export default function RoutingPage() {
     return <HubLoadingState message="Loading routing rules" />;
   }
 
+  /* ── Overview top content for sidebar ──────────────────── */
+
+  const topContent = (
+    <HubOverviewButton isActive={isOverview} onClick={() => setSelectedView('overview')} />
+  );
+
   const sidebar = (
     <RoutingRuleList
       rules={rules}
@@ -178,16 +198,62 @@ export default function RoutingPage() {
       showNewRuleForm={showNewRuleForm}
       newRule={newRule}
       isCreating={isCreating}
-      onSelectRule={setSelectedRuleId}
+      onSelectRule={(id) => setSelectedView(id)}
       onDeleteRule={handleDeleteRule}
       onShowNewForm={() => setShowNewRuleForm(true)}
       onNewRuleChange={setNewRule}
       onCreateRule={handleCreateRule}
       onCancelNewForm={() => setShowNewRuleForm(false)}
+      topContent={topContent}
     />
   );
 
-  const content = (
+  const content = isOverview ? (
+    <>
+      <HubOverviewToolbar
+        title="Routing Rules"
+        count={rules.length}
+        countLabel="rules"
+      >
+        <button
+          onClick={() => setShowNewRuleForm(true)}
+          className="h-7 px-3 bg-[#5E6AD2] text-white text-[11px] font-medium rounded-md hover:bg-[#4F5BC0] transition-colors flex items-center gap-1.5"
+        >
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"><path d="M12 5v14M5 12h14"/></svg>
+          Rule
+        </button>
+      </HubOverviewToolbar>
+      <div className="flex-1 overflow-y-auto px-5 py-5 no-scrollbar">
+        <HubOverviewGrid
+          items={rules}
+          renderCard={(rule) => {
+            const ruleLogs = logs.filter(l => l.routingRuleId === rule.id);
+            return (
+              <>
+                <div className="flex items-center gap-2 mb-2">
+                  <span className={`w-1.5 h-1.5 rounded-full shrink-0 ${rule.status === 'active' ? 'bg-emerald-400' : 'bg-zinc-200'}`} />
+                  <span className="text-[13px] font-semibold text-zinc-800 truncate">{rule.name}</span>
+                </div>
+                <div className="flex items-center gap-3 text-[11px] text-zinc-400 flex-wrap">
+                  <span className="text-[10px] font-medium text-[#5E6AD2] bg-indigo-50 px-1.5 py-0.5 rounded">{rule.tag}</span>
+                  <span>{OUTPUT_LABELS[rule.outputTarget] ?? rule.outputTarget}</span>
+                  <span>{rule.pipeline.length} steps</span>
+                  <span>{TRIGGER_LABELS[rule.trigger?.type ?? 'manual'] ?? 'Manual'}</span>
+                  {ruleLogs.length > 0 && (
+                    <span className="text-zinc-300">{ruleLogs.length} runs</span>
+                  )}
+                </div>
+              </>
+            );
+          }}
+          onClickItem={(rule) => setSelectedView(rule.id)}
+          emptyTitle="No routing rules yet"
+          emptyAction={{ label: 'Create your first rule', onClick: () => setShowNewRuleForm(true) }}
+          cols="grid-cols-1 md:grid-cols-2"
+        />
+      </div>
+    </>
+  ) : (
     <RoutingRuleDetail
       selectedRule={selectedRule}
       filteredLogs={filteredLogs}
