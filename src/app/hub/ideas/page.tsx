@@ -15,15 +15,11 @@ import {
   HubEditorView,
   HubChatPanel,
   HubOverviewList,
-  HubOverviewButton,
   HubOverviewToolbar,
   HubOverviewGrid,
   HubOverviewBoard,
   VIEW_LIST_GRID_BOARD,
   HubWorkspaceLayout,
-  HubSidebar,
-  HubSidebarSection,
-  HubSidebarItem,
   ContentSection,
   ResearchSection,
   ActionsSection,
@@ -125,13 +121,6 @@ export default function IdeasPage() {
     setIsEditingName(false);
   }, []);
 
-  const handleSelectIdea = (id: string) => {
-    setSelectedView(id);
-    setTabs([{ id: 'dashboard', label: 'Intelligence', type: 'dashboard' }]);
-    setActiveTabId('dashboard');
-    setIsEditingName(false);
-  };
-
   const handleRenameIdea = useCallback(async (id: string, name: string) => {
     await updateItem(id, { name });
   }, [updateItem]);
@@ -220,29 +209,6 @@ export default function IdeasPage() {
 
   const activeTab = tabs.find(t => t.id === activeTabId);
 
-  /* ── Sidebar ──────────────────────────────────────── */
-
-  const sidebar = (
-    <HubSidebar width="w-48">
-      <HubOverviewButton isActive={isOverview} onClick={() => setSelectedView('overview')} />
-      <div className="py-3 px-3 space-y-4">
-        <HubSidebarSection label="Ideas" count={ideas.length} onAdd={handleAddIdea}>
-          {ideas.map((idea) => (
-            <HubSidebarItem
-              key={idea.id}
-              id={idea.id}
-              name={idea.name}
-              isSelected={selectedId === idea.id}
-              onSelect={() => handleSelectIdea(idea.id)}
-              onRename={handleRenameIdea}
-              onDelete={handleDeleteIdea}
-            />
-          ))}
-        </HubSidebarSection>
-      </div>
-    </HubSidebar>
-  );
-
   /* ── Content ──────────────────────────────────────── */
 
   const content = isOverview ? (
@@ -263,7 +229,7 @@ export default function IdeasPage() {
           New
         </button>
       </HubOverviewToolbar>
-      <div className="flex-1 overflow-y-auto px-5 py-5 no-scrollbar">
+      <div className="flex-1 overflow-y-auto px-6 py-5 no-scrollbar">
         {overviewView === 'list' && (
           <HubOverviewList
             items={ideas}
@@ -298,7 +264,7 @@ export default function IdeasPage() {
             }}
             onClickItem={enterWorkspace}
             onDeleteItem={handleDeleteIdea}
-            cols="grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5"
+            cols="grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6"
           />
         )}
 
@@ -334,6 +300,13 @@ export default function IdeasPage() {
 
       <div className="h-11 px-5 flex items-center justify-between border-b border-zinc-100 shrink-0 bg-white">
         <div className="flex items-center gap-3">
+          <button
+            onClick={() => setSelectedView('overview')}
+            className="text-zinc-400 hover:text-zinc-700 transition-colors p-1 rounded-md hover:bg-zinc-50 mr-1"
+            title="Back to overview"
+          >
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>
+          </button>
           {isEditingName ? (
             <input
               ref={nameInputRef}
@@ -441,7 +414,6 @@ export default function IdeasPage() {
 
   return (
     <HubWorkspaceLayout
-      sidebar={sidebar}
       content={content}
       chat={chatPanel}
     />
