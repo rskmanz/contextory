@@ -24,7 +24,6 @@ export { HubOverviewBoard } from './HubOverviewBoard';
 export { OVERVIEW_ICON, PLUS_ICON, LIST_ICON, GRID_ICON, BOARD_ICON, TABLE_ICON, VIEW_LIST_GRID_BOARD, VIEW_BOARD_TABLE } from './hub-constants';
 export type { ViewOption } from './hub-constants';
 // Ideas
-export { IdeasList } from './ideas/IdeasList';
 export { ContentSection } from './ideas/ContentSection';
 export { ResearchSection } from './ideas/ResearchSection';
 export { ActionsSection } from './ideas/ActionsSection';

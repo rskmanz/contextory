@@ -21,7 +21,9 @@ import {
   HubOverviewBoard,
   VIEW_LIST_GRID_BOARD,
   HubWorkspaceLayout,
-  IdeasList,
+  HubSidebar,
+  HubSidebarSection,
+  HubSidebarItem,
   ContentSection,
   ResearchSection,
   ActionsSection,
@@ -221,17 +223,24 @@ export default function IdeasPage() {
   /* ── Sidebar ──────────────────────────────────────── */
 
   const sidebar = (
-    <IdeasList
-      ideas={ideas}
-      selectedId={selectedId}
-      onSelect={handleSelectIdea}
-      onAdd={handleAddIdea}
-      onRename={handleRenameIdea}
-      onDelete={handleDeleteIdea}
-      topContent={
-        <HubOverviewButton isActive={isOverview} onClick={() => setSelectedView('overview')} />
-      }
-    />
+    <HubSidebar width="w-48">
+      <HubOverviewButton isActive={isOverview} onClick={() => setSelectedView('overview')} />
+      <div className="py-3 px-3 space-y-4">
+        <HubSidebarSection label="Ideas" count={ideas.length} onAdd={handleAddIdea}>
+          {ideas.map((idea) => (
+            <HubSidebarItem
+              key={idea.id}
+              id={idea.id}
+              name={idea.name}
+              isSelected={selectedId === idea.id}
+              onSelect={() => handleSelectIdea(idea.id)}
+              onRename={handleRenameIdea}
+              onDelete={handleDeleteIdea}
+            />
+          ))}
+        </HubSidebarSection>
+      </div>
+    </HubSidebar>
   );
 
   /* ── Content ──────────────────────────────────────── */
