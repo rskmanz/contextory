@@ -317,50 +317,52 @@ export default function IdeasPage() {
         </button>
       </div>
 
-      <div className="flex-1 overflow-y-auto relative scroll-smooth">
-        <div className="sticky top-0 z-20 bg-white/80 backdrop-blur-md border-b border-zinc-100 px-6 py-3 flex items-center justify-start overflow-x-auto no-scrollbar gap-8">
+      <div className="flex-1 flex min-h-0">
+        {/* Step sidebar */}
+        <nav className="w-40 shrink-0 border-r border-zinc-100 py-4 px-3 flex flex-col gap-1">
           {[
             { id: 'content', label: 'Content', step: '01' },
             { id: 'research', label: 'Research', step: '02' },
             { id: 'actions', label: 'Actions', step: '03' }
-          ].map((item, i) => (
-            <div key={item.id} className="flex items-center gap-8 shrink-0">
-              <button
-                onClick={() => {
-                  const el = document.getElementById(item.id);
-                  el?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-                }}
-                className="flex items-center gap-2 group transition-all"
-              >
-                <span className="text-[11px] font-bold text-zinc-300 group-hover:text-zinc-600 tabular-nums">
-                  {item.step}
-                </span>
-                <span className="text-[11px] font-semibold text-zinc-400 group-hover:text-zinc-800 uppercase tracking-wider">
-                  {item.label}
-                </span>
-              </button>
-              {i < 2 && <span className="text-zinc-200 text-[10px]">/</span>}
-            </div>
+          ].map((item) => (
+            <button
+              key={item.id}
+              onClick={() => {
+                const el = document.getElementById(item.id);
+                el?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+              }}
+              className="flex items-center gap-2.5 px-3 py-2 rounded-md text-left group hover:bg-zinc-50 transition-colors"
+            >
+              <span className="text-[10px] font-bold text-zinc-300 group-hover:text-zinc-500 tabular-nums">
+                {item.step}
+              </span>
+              <span className="text-[12px] font-medium text-zinc-400 group-hover:text-zinc-700">
+                {item.label}
+              </span>
+            </button>
           ))}
-        </div>
+        </nav>
 
-        <ContentSection item={selected} onOpenTab={noop} />
-        <ResearchSection
-          item={selected}
-          onOpenTab={noop}
-          onRunStep={handleRunStep}
-          markdownContent={markdownContent}
-          isStreaming={chat.isStreaming}
-        />
-        <ActionsSection
-          item={selected}
-          onOpenTab={noop}
-          onRunStep={handleRunStep}
-          markdownContent={markdownContent}
-          isStreaming={chat.isStreaming}
-          onSaveKnowledge={handleSaveKnowledge}
-          onCreateTasks={handleCreateTasks}
-        />
+        {/* Sections */}
+        <div className="flex-1 overflow-y-auto scroll-smooth">
+          <ContentSection item={selected} onOpenTab={noop} />
+          <ResearchSection
+            item={selected}
+            onOpenTab={noop}
+            onRunStep={handleRunStep}
+            markdownContent={markdownContent}
+            isStreaming={chat.isStreaming}
+          />
+          <ActionsSection
+            item={selected}
+            onOpenTab={noop}
+            onRunStep={handleRunStep}
+            markdownContent={markdownContent}
+            isStreaming={chat.isStreaming}
+            onSaveKnowledge={handleSaveKnowledge}
+            onCreateTasks={handleCreateTasks}
+          />
+        </div>
       </div>
     </>
   ) : (

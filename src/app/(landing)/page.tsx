@@ -1,6 +1,7 @@
 import Link from "next/link";
 import ContactForm from "./contact-form";
 import { MobileNav } from "./mobile-nav";
+import { WaitlistForm } from "./waitlist-form";
 
 function Logo() {
   return (
@@ -27,14 +28,11 @@ export default function LandingPage() {
             <span className="text-sm font-bold tracking-tight">Contextory</span>
           </Link>
           <div className="hidden md:flex items-center gap-6 text-[13px] font-medium text-zinc-500">
-            <a href="#features" className="hover:text-zinc-900 transition-colors">Features</a>
             <a href="#how-it-works" className="hover:text-zinc-900 transition-colors">How it works</a>
             <a href="#pricing" className="hover:text-zinc-900 transition-colors">Pricing</a>
             <a href="#contact" className="hover:text-zinc-900 transition-colors">Contact</a>
           </div>
           <div className="flex items-center gap-2 sm:gap-3">
-            <Link href="/login" className="text-[13px] font-medium text-zinc-500 hover:text-zinc-900 transition-colors hidden sm:block">Sign in</Link>
-            <Link href="/login" className="text-[13px] font-medium text-white bg-zinc-900 hover:bg-zinc-800 px-3 py-1.5 rounded-md transition-all hidden sm:block">Get Started</Link>
             <MobileNav />
           </div>
         </div>
@@ -49,207 +47,62 @@ export default function LandingPage() {
             Public Beta
           </div>
           <h1 className="text-4xl sm:text-5xl md:text-7xl font-semibold tracking-tight mb-6 sm:mb-8 text-zinc-900">
-            One workspace for<br />
-            <span className="text-zinc-300">everything you know.</span>
+            Your knowledge,<br />
+            <span className="text-zinc-300">your personal AI.</span>
           </h1>
           <p className="text-base sm:text-lg text-zinc-500 max-w-lg mx-auto leading-relaxed mb-8 sm:mb-10">
-            Contextory is a context-aware workspace where your ideas, knowledge, tasks, and AI workflows live together. Capture anything, connect everything, automate the rest.
+            Every idea, meeting log, and new info becomes structured knowledge that powers your personal AI. Capture anything, connect everything, let AI do the rest.
           </p>
-          <div className="flex flex-col sm:flex-row items-center justify-center gap-3 sm:gap-4">
-            <Link href="/login" className="w-full sm:w-auto px-6 py-3 bg-zinc-900 text-white rounded-lg text-sm font-medium hover:bg-zinc-800 transition-all hover:scale-105 active:scale-95 shadow-xl shadow-zinc-900/10 text-center">Start Free</Link>
-            <a href="https://youtu.be/yityb3XfTGU" target="_blank" rel="noopener noreferrer" className="w-full sm:w-auto px-6 py-3 border border-zinc-200 text-zinc-600 rounded-lg text-sm font-medium hover:bg-zinc-50 transition-all inline-flex items-center justify-center gap-2">
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" className="text-zinc-400"><polygon points="5 3 19 12 5 21 5 3" /></svg>
-              Watch Demo
-            </a>
-          </div>
+          <WaitlistForm />
 
-          {/* Hero Visual — App Mock */}
-          <div className="mt-12 sm:mt-20 relative mx-auto max-w-2xl">
-            <div className="absolute inset-0 bg-gradient-to-t from-white via-transparent to-transparent z-20 pointer-events-none" />
-            <div className="bg-white rounded-xl shadow-2xl border border-zinc-200 overflow-hidden relative z-10">
-              {/* Browser chrome */}
-              <div className="border-b border-zinc-100 px-3 sm:px-4 py-2 flex items-center gap-3">
-                <div className="hidden sm:flex gap-1.5">
-                  <div className="w-2.5 h-2.5 rounded-full bg-zinc-200" />
-                  <div className="w-2.5 h-2.5 rounded-full bg-zinc-200" />
-                  <div className="w-2.5 h-2.5 rounded-full bg-zinc-200" />
-                </div>
-                <div className="flex-1 flex items-center justify-center">
-                  <div className="px-3 py-1 bg-zinc-50 border border-zinc-100 rounded-md text-[10px] text-zinc-400 font-mono">contextory.app/hub</div>
-                </div>
-              </div>
-              {/* App content */}
-              <div className="flex">
-                {/* Sidebar — hidden on tiny screens */}
-                <div className="hidden sm:block w-40 border-r border-zinc-100 p-3 space-y-1">
-                  <div className="px-2 py-1.5 rounded-md bg-zinc-900 text-white text-[10px] font-medium">Ideas</div>
-                  <div className="px-2 py-1.5 rounded-md text-[10px] text-zinc-400">Knowledge</div>
-                  <div className="px-2 py-1.5 rounded-md text-[10px] text-zinc-400">Tasks</div>
-                  <div className="px-2 py-1.5 rounded-md text-[10px] text-zinc-400">Routing</div>
-                </div>
-                {/* Main area */}
-                <div className="flex-1 p-3 sm:p-4 space-y-2">
-                  <div className="flex items-center gap-2 mb-3">
-                    <div className="h-2 w-16 bg-zinc-200 rounded" />
-                    <div className="h-2 w-10 bg-zinc-100 rounded" />
-                  </div>
-                  {[1, 2, 3].map(i => (
-                    <div key={i} className="h-14 w-full bg-zinc-50 rounded-lg border border-zinc-100 p-3 flex items-center gap-3">
-                      <div className="w-7 h-7 rounded bg-zinc-100 shrink-0" />
-                      <div className="space-y-1.5 flex-1 min-w-0">
-                        <div className="h-1.5 w-20 bg-zinc-200 rounded" />
-                        <div className="h-1.5 w-32 bg-zinc-100 rounded" />
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              </div>
+          {/* Hero Visual — Demo Video */}
+          <div className="mt-12 sm:mt-20 relative mx-auto max-w-3xl">
+            <div className="rounded-xl shadow-2xl border border-zinc-200 overflow-hidden relative z-10 bg-zinc-900">
+              <video
+                autoPlay
+                loop
+                muted
+                playsInline
+                className="w-full h-auto"
+              >
+                <source src="/hero-demo.mp4" type="video/mp4" />
+              </video>
             </div>
           </div>
         </section>
 
-        {/* Hub Tabs — what's inside */}
-        <section className="py-16 sm:py-24 px-4 sm:px-6 border-t border-zinc-100">
-          <div className="max-w-5xl mx-auto">
-            <div className="text-center mb-12 sm:mb-16">
-              <h2 className="text-2xl sm:text-3xl font-semibold tracking-tight mb-3">Four tools, one home.</h2>
-              <p className="text-zinc-500 text-sm sm:text-base max-w-md mx-auto">Everything you need to think, plan, and ship &mdash; without switching tabs.</p>
-            </div>
-
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              {[
-                { title: 'Ideas', desc: 'Paste raw content, AI summarizes, analyzes, and extracts insights. Your inbox for unstructured thought.', tag: 'Capture' },
-                { title: 'Knowledge', desc: 'Structured document base with context trees, mind maps, and rich markdown. Your persistent memory.', tag: 'Organize' },
-                { title: 'Tasks', desc: 'Grid and table views with priority, status, and origin tracking. Pull tasks from any source.', tag: 'Execute' },
-                { title: 'Routing', desc: 'Build n8n-style AI pipelines. Set triggers, chain steps (summarize, classify, extract), push to integrations.', tag: 'Automate' },
-              ].map(item => (
-                <div key={item.title} className="p-6 sm:p-8 rounded-2xl border border-zinc-200 bg-white hover:shadow-[0_2px_12px_rgba(0,0,0,0.04)] transition-all">
-                  <div className="text-[9px] font-bold text-zinc-400 uppercase tracking-widest mb-3">{item.tag}</div>
-                  <h3 className="text-lg font-semibold mb-2">{item.title}</h3>
-                  <p className="text-sm text-zinc-500 leading-relaxed">{item.desc}</p>
-                </div>
-              ))}
-            </div>
-          </div>
-        </section>
-
-        {/* How it works */}
-        <section id="how-it-works" className="py-16 sm:py-32 px-4 sm:px-6 bg-zinc-50 border-y border-zinc-100">
-          <div className="max-w-5xl mx-auto">
+        {/* How it works — User Story Flow */}
+        <section id="how-it-works" className="py-16 sm:py-32 px-4 sm:px-6 border-t border-zinc-100">
+          <div className="max-w-2xl mx-auto">
             <div className="text-center mb-12 sm:mb-20">
-              <h2 className="text-2xl sm:text-3xl font-semibold tracking-tight mb-3">How it works</h2>
-              <p className="text-zinc-500 text-sm sm:text-base max-w-md mx-auto">Three layers that mirror how you actually think.</p>
+              <h2 className="text-2xl sm:text-3xl font-semibold tracking-tight">How it works</h2>
             </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-8 sm:gap-12">
-              {[
-                { num: '01', title: 'Capture', desc: 'Drop in notes, URLs, PDFs, or paste raw text. AI extracts structure — objects, fields, and relationships — automatically.' },
-                { num: '02', title: 'Connect', desc: 'Build context trees, mind maps, kanban boards, and Gantt charts. Everything links together in one graph.' },
-                { num: '03', title: 'Route', desc: 'Set up AI pipelines that trigger on events. Summarize, classify, extract tasks, and push to Slack — all hands-free.' },
-              ].map(step => (
-                <div key={step.num} className="text-center">
-                  <div className="w-12 h-12 rounded-xl bg-zinc-900 text-white flex items-center justify-center mx-auto mb-5 text-sm font-bold">{step.num}</div>
-                  <h3 className="text-lg font-semibold mb-2">{step.title}</h3>
-                  <p className="text-sm text-zinc-500 leading-relaxed">{step.desc}</p>
-                </div>
-              ))}
-            </div>
-          </div>
-        </section>
+            <div className="relative">
+              {/* Connecting line */}
+              <div className="absolute left-[15px] sm:left-[19px] top-6 bottom-6 w-px bg-zinc-200" />
 
-        {/* Features Bento */}
-        <section id="features" className="py-16 sm:py-32 px-4 sm:px-6">
-          <div className="max-w-6xl mx-auto">
-            <div className="mb-12 sm:mb-20">
-              <h2 className="text-2xl sm:text-3xl font-semibold tracking-tight mb-3">Built for the AI era.</h2>
-              <p className="text-zinc-500 max-w-xl text-sm sm:text-lg">Not just another note app. Contextory is infrastructure for AI-powered knowledge work.</p>
-            </div>
-
-            <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4">
-
-              {/* MCP — large card */}
-              <div className="sm:col-span-2 md:col-span-2 bg-zinc-900 text-white rounded-2xl p-6 sm:p-8 relative overflow-hidden min-h-[240px] sm:min-h-[280px]">
-                <div className="absolute top-0 right-0 w-48 h-48 bg-zinc-800 blur-[60px] rounded-full opacity-50" />
-                <div className="relative z-10">
-                  <div className="text-[9px] font-bold text-zinc-500 uppercase tracking-widest mb-3">Protocol</div>
-                  <h3 className="text-xl font-semibold mb-2">MCP Native</h3>
-                  <p className="text-sm text-zinc-400 mb-6 max-w-md">Built for Model Context Protocol. Give Claude, ChatGPT, or your own agents direct access to your context.</p>
-                  <div className="font-mono text-xs text-zinc-500 bg-zinc-800/50 rounded-xl p-4 border border-zinc-800 max-w-sm">
-                    <div className="flex gap-2 mb-1"><span className="text-zinc-400">GET</span> <span className="text-zinc-300">/v1/context/search</span></div>
-                    <div className="text-zinc-600 leading-relaxed">{`{ "query": "project launch", "limit": 5 }`}</div>
-                  </div>
-                </div>
-              </div>
-
-              {/* AI Routing */}
-              <div className="bg-white border border-zinc-200 rounded-2xl p-6 sm:p-8 flex flex-col justify-between min-h-[240px]">
-                <div>
-                  <div className="text-[9px] font-bold text-zinc-400 uppercase tracking-widest mb-3">Automation</div>
-                  <h3 className="text-lg font-semibold mb-2">AI Pipelines</h3>
-                  <p className="text-sm text-zinc-500">Trigger &rarr; Chain AI steps &rarr; Push to Slack, email, or your knowledge base.</p>
-                </div>
-                <div className="mt-6 flex items-center gap-2">
-                  {['01', '02', '03'].map((n, i) => (
-                    <div key={n} className="flex items-center gap-2">
-                      <div className="w-6 h-6 rounded bg-zinc-100 border border-zinc-200 flex items-center justify-center text-[8px] font-bold text-zinc-500">{n}</div>
-                      {i < 2 && <div className="h-px w-4 sm:w-6 bg-zinc-200" />}
+              <div className="space-y-10 sm:space-y-12">
+                {[
+                  { step: '01', title: 'Capture anything', desc: 'Stocks, meeting logs, X posts, YouTube videos, messages, ideas, new docs — everything becomes input.' },
+                  { step: '02', title: 'AI processes it', desc: 'Break down, compress, web search, summarize, routing — AI transforms raw input into structured, connected knowledge.' },
+                  { step: '03', title: 'Enrich your knowledge', desc: 'AI generates summaries, tasks, and insights. Route to Slack, email, GitHub — or let AI agents access it via MCP.' },
+                ].map(item => (
+                  <div key={item.step} className="relative flex gap-4 sm:gap-6">
+                    <div className="relative z-10 w-[30px] h-[30px] sm:w-[38px] sm:h-[38px] rounded-full bg-zinc-900 text-white flex items-center justify-center shrink-0">
+                      <span className="text-[10px] sm:text-[11px] font-bold tabular-nums">{item.step}</span>
                     </div>
-                  ))}
-                </div>
+                    <div className="pt-1 sm:pt-1.5">
+                      <h3 className="text-sm sm:text-base font-semibold text-zinc-900 mb-1">{item.title}</h3>
+                      <p className="text-[13px] sm:text-sm text-zinc-500 leading-relaxed">{item.desc}</p>
+                    </div>
+                  </div>
+                ))}
               </div>
-
-              {/* Smart Extract */}
-              <div className="bg-white border border-zinc-200 rounded-2xl p-6 sm:p-8 flex flex-col justify-between min-h-[200px]">
-                <div>
-                  <div className="text-[9px] font-bold text-zinc-400 uppercase tracking-widest mb-3">AI</div>
-                  <h3 className="text-lg font-semibold mb-2">Smart Extraction</h3>
-                  <p className="text-sm text-zinc-500">Drop any content. AI creates objects, items, and context trees automatically.</p>
-                </div>
-                <div className="mt-4 flex gap-2 flex-wrap">
-                  {['PDF', 'URL', 'Markdown', 'Plain text'].map(t => (
-                    <div key={t} className="px-2 py-1 bg-zinc-50 border border-zinc-100 rounded text-[10px] font-medium text-zinc-400">{t}</div>
-                  ))}
-                </div>
-              </div>
-
-              {/* Views */}
-              <div className="bg-white border border-zinc-200 rounded-2xl p-6 sm:p-8 flex flex-col justify-between min-h-[200px]">
-                <div>
-                  <div className="text-[9px] font-bold text-zinc-400 uppercase tracking-widest mb-3">Visualize</div>
-                  <h3 className="text-lg font-semibold mb-2">10+ View Modes</h3>
-                  <p className="text-sm text-zinc-500">Mind map, kanban, grid, table, Gantt, flow, notes, freeform — same data, different lens.</p>
-                </div>
-              </div>
-
-              {/* Connections */}
-              <div className="bg-white border border-zinc-200 rounded-2xl p-6 sm:p-8 flex flex-col justify-between min-h-[200px]">
-                <div>
-                  <div className="text-[9px] font-bold text-zinc-400 uppercase tracking-widest mb-3">Integrate</div>
-                  <h3 className="text-lg font-semibold mb-2">Connections</h3>
-                  <p className="text-sm text-zinc-500">Link GitHub, Slack, Notion, Jira, Google Docs, and custom webhooks to your workspace.</p>
-                </div>
-              </div>
-
             </div>
           </div>
         </section>
 
-        {/* Demo Video */}
-        <section className="py-16 sm:py-32 px-4 sm:px-6 bg-zinc-50 border-y border-zinc-100">
-          <div className="max-w-4xl mx-auto text-center">
-            <h2 className="text-2xl sm:text-3xl font-semibold tracking-tight mb-3">See it in action</h2>
-            <p className="text-zinc-500 text-sm sm:text-base mb-8 sm:mb-12">Watch how Contextory connects your knowledge and automates workflows.</p>
-            <div className="relative aspect-video rounded-2xl overflow-hidden border border-zinc-200 shadow-2xl bg-zinc-900">
-              <iframe
-                src="https://www.youtube.com/embed/yityb3XfTGU"
-                title="Contextory Demo"
-                allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
-                allowFullScreen
-                className="absolute inset-0 w-full h-full"
-              />
-            </div>
-          </div>
-        </section>
 
         {/* Pricing */}
         <section id="pricing" className="py-16 sm:py-32 px-4 sm:px-6">
@@ -266,7 +119,7 @@ export default function LandingPage() {
                   <li className="flex gap-2"><Check /> MCP Access</li>
                   <li className="flex gap-2"><Check /> 100MB Storage</li>
                 </ul>
-                <Link href="/login" className="block w-full py-3 rounded-xl border border-zinc-200 font-medium hover:bg-zinc-50 transition-colors text-center text-sm">Get Started</Link>
+                <a href="#contact" className="block w-full py-3 rounded-xl border border-zinc-200 font-medium hover:bg-zinc-50 transition-colors text-center text-sm">Join Waitlist</a>
               </div>
               <div className="p-6 sm:p-8 rounded-2xl bg-zinc-900 text-white flex flex-col relative overflow-hidden">
                 <div className="absolute top-0 right-0 bg-white text-zinc-900 text-[9px] font-bold px-3 py-1 rounded-bl-xl uppercase tracking-wider">Popular</div>
@@ -280,7 +133,7 @@ export default function LandingPage() {
                   <li className="flex gap-2"><Check /> Full API &amp; MCP Access</li>
                   <li className="flex gap-2"><Check /> Team Collaboration</li>
                 </ul>
-                <Link href="/login" className="block w-full py-3 rounded-xl bg-white text-zinc-900 font-medium hover:bg-zinc-100 transition-colors text-center text-sm">Start Trial</Link>
+                <a href="#contact" className="block w-full py-3 rounded-xl bg-white text-zinc-900 font-medium hover:bg-zinc-100 transition-colors text-center text-sm">Join Waitlist</a>
               </div>
             </div>
           </div>
@@ -295,10 +148,9 @@ export default function LandingPage() {
             <div className="flex items-center gap-2">
               <div className="bg-zinc-900 text-white p-0.5 rounded"><Logo /></div>
               <span className="font-medium text-zinc-700">Contextory</span>
-              <span className="text-zinc-300 ml-1">&copy; {new Date().getFullYear()}</span>
+              <Link href="/login" className="text-zinc-300 ml-1 hover:text-zinc-300">&copy; {new Date().getFullYear()}</Link>
             </div>
             <div className="flex items-center gap-4 sm:gap-6 flex-wrap justify-center">
-              <Link href="/dashboard" className="hover:text-zinc-900 font-medium">Open App</Link>
               <a href="https://youtu.be/yityb3XfTGU" target="_blank" rel="noopener noreferrer" className="hover:text-zinc-900">Demo</a>
               <a href="#" className="hover:text-zinc-900">Privacy</a>
               <a href="#" className="hover:text-zinc-900">Terms</a>

@@ -399,9 +399,7 @@ describe('Store - Basic CRUD Functions', () => {
       const store = useStore.getState();
       const id = await store.addProject({
         name: 'New Project',
-        icon: '🚀',
-        gradient: 'from-blue-500 to-purple-500',
-        category: 'Work',
+        workspaceId: 'ws-1',
       });
 
       const projects = useStore.getState().projects;
@@ -412,7 +410,7 @@ describe('Store - Basic CRUD Functions', () => {
 
     it('updateProject modifies existing project', async () => {
       useStore.setState({
-        projects: [{ id: 'proj-1', name: 'Old Name', icon: '📁', gradient: '', category: '' }],
+        projects: [{ id: 'proj-1', name: 'Old Name', workspaceId: 'ws-1' }],
       });
 
       const store = useStore.getState();
@@ -424,10 +422,10 @@ describe('Store - Basic CRUD Functions', () => {
 
     it('deleteProject removes project and related data', async () => {
       useStore.setState({
-        projects: [{ id: 'proj-1', name: 'Project', icon: '📁', gradient: '', category: '' }],
-        workspaces: [{ id: 'ws-1', name: 'Workspace', projectId: 'proj-1' }],
+        projects: [{ id: 'proj-1', name: 'Project', workspaceId: 'ws-1' }],
+        workspaces: [{ id: 'ws-1', name: 'Workspace', icon: '📁', gradient: '', category: '' }],
         objects: [{ id: 'obj-1', name: 'Object', icon: '📋', availableGlobal: false, availableInProjects: ['proj-1'], availableInWorkspaces: [], builtIn: false }],
-        items: [{ id: 'item-1', name: 'Item', objectId: 'obj-1', workspaceId: 'ws-1' }],
+        items: [{ id: 'item-1', name: 'Item', objectId: 'obj-1', workspaceId: 'ws-1', projectId: null }],
         contexts: [{ id: 'ctx-1', name: 'Context', icon: '🎯', type: 'tree', viewStyle: 'notes', scope: 'project', projectId: 'proj-1', workspaceId: 'ws-1', data: { nodes: [] } }],
       });
 
@@ -448,7 +446,9 @@ describe('Store - Basic CRUD Functions', () => {
       const store = useStore.getState();
       const id = await store.addWorkspace({
         name: 'New Workspace',
-        projectId: 'proj-1',
+        icon: '📁',
+        gradient: '',
+        category: '',
       });
 
       const workspaces = useStore.getState().workspaces;
@@ -480,9 +480,9 @@ describe('Store - Basic CRUD Functions', () => {
       useStore.setState({
         objects: [{ id: 'obj-1', name: 'Object', icon: '📋', availableGlobal: false, availableInProjects: [], availableInWorkspaces: ['ws-1'], builtIn: false }],
         items: [
-          { id: 'item-1', name: 'Item 1', objectId: 'obj-1', workspaceId: 'ws-1' },
-          { id: 'item-2', name: 'Item 2', objectId: 'obj-1', workspaceId: 'ws-1' },
-          { id: 'item-3', name: 'Other Item', objectId: 'obj-2', workspaceId: 'ws-1' },
+          { id: 'item-1', name: 'Item 1', objectId: 'obj-1', workspaceId: 'ws-1', projectId: null },
+          { id: 'item-2', name: 'Item 2', objectId: 'obj-1', workspaceId: 'ws-1', projectId: null },
+          { id: 'item-3', name: 'Other Item', objectId: 'obj-2', workspaceId: 'ws-1', projectId: null },
         ],
       });
 
@@ -502,7 +502,7 @@ describe('Store - Basic CRUD Functions', () => {
       const id = await store.addItem({
         name: 'New Item',
         objectId: 'obj-1',
-        workspaceId: 'ws-1',
+        projectId: null,
       });
 
       const items = useStore.getState().items;
@@ -512,7 +512,7 @@ describe('Store - Basic CRUD Functions', () => {
 
     it('updateItem modifies existing item', async () => {
       useStore.setState({
-        items: [{ id: 'item-1', name: 'Old Name', objectId: 'obj-1', workspaceId: 'ws-1' }],
+        items: [{ id: 'item-1', name: 'Old Name', objectId: 'obj-1', projectId: null }],
       });
 
       const store = useStore.getState();

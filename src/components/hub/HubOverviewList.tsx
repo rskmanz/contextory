@@ -58,10 +58,13 @@ export function HubOverviewList<T extends { id: string }>({
       {/* Rows */}
       <div className="flex-1 overflow-y-auto">
         {items.map(item => (
-          <button
+          <div
             key={item.id}
+            role="button"
+            tabIndex={0}
             onClick={() => onClickItem(item)}
-            className="w-full h-[36px] px-5 flex items-center border-b border-zinc-50 hover:bg-zinc-50 transition-colors group text-left"
+            onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onClickItem(item); } }}
+            className="w-full h-[36px] px-5 flex items-center border-b border-zinc-50 hover:bg-zinc-50 transition-colors group text-left cursor-pointer"
           >
             {columns.map(col => (
               <div
@@ -85,7 +88,7 @@ export function HubOverviewList<T extends { id: string }>({
                 </button>
               </div>
             )}
-          </button>
+          </div>
         ))}
       </div>
     </>

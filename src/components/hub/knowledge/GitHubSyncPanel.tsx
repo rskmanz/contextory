@@ -331,7 +331,7 @@ export function GitHubSyncPanel({ workspaceId, contextLabel }: GitHubSyncPanelPr
             )}
             <div className="flex gap-2">
               <button
-                onClick={handleCreateRepo}
+                onClick={() => handleCreateRepo()}
                 disabled={creatingRepo}
                 className="flex-1 px-3 py-1.5 bg-zinc-800 text-white rounded-lg text-[10px] font-bold uppercase tracking-wider hover:bg-zinc-700 transition-all active:scale-95 disabled:opacity-50"
               >

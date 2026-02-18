@@ -1,10 +1,8 @@
 'use client';
 
 import { useState } from 'react';
-import Link from 'next/link';
 
 const NAV_LINKS = [
-  { href: '#features', label: 'Features' },
   { href: '#how-it-works', label: 'How it works' },
   { href: '#pricing', label: 'Pricing' },
   { href: '#contact', label: 'Contact' },
@@ -42,22 +40,6 @@ export function MobileNav() {
                 {link.label}
               </a>
             ))}
-            <div className="pt-4 border-t border-zinc-100 mt-4 space-y-2">
-              <Link
-                href="/login"
-                onClick={() => setOpen(false)}
-                className="block w-full text-center px-4 py-3 rounded-xl text-[15px] font-medium text-zinc-600 hover:bg-zinc-50 transition-colors"
-              >
-                Sign in
-              </Link>
-              <Link
-                href="/login"
-                onClick={() => setOpen(false)}
-                className="block w-full text-center px-4 py-3 rounded-xl text-[15px] font-medium bg-zinc-900 text-white hover:bg-zinc-800 transition-all"
-              >
-                Get Started
-              </Link>
-            </div>
           </div>
         </div>
       )}
