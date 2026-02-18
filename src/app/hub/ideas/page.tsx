@@ -11,8 +11,6 @@ import type { ObjectItem, RoutingRule } from '@/types';
 import type { StepType, StepResult, KnowledgeDoc, SuggestedTask } from '@/lib/use-ideas-chat';
 import {
   HubLoadingState,
-  HubTabBar,
-  HubEditorView,
   HubChatPanel,
   HubOverviewList,
   HubOverviewToolbar,
@@ -24,7 +22,7 @@ import {
   ResearchSection,
   ActionsSection,
 } from '@/components/hub';
-import type { Tab, HubOverviewColumn } from '@/components/hub';
+import type { HubOverviewColumn } from '@/components/hub';
 
 /* ── List columns ──────────────────────────────────── */
 
@@ -83,11 +81,6 @@ export default function IdeasPage() {
   const [overviewView, setOverviewView] = useState('list');
   const [routingRules, setRoutingRules] = useState<RoutingRule[]>([]);
 
-  const [tabs, setTabs] = useState<Tab[]>([
-    { id: 'dashboard', label: 'Intelligence', type: 'dashboard' }
-  ]);
-  const [activeTabId, setActiveTabId] = useState('dashboard');
-
   const isOverview = selectedView === 'overview';
   const selectedId = isOverview ? null : selectedView;
   const selected = ideas.find((i) => i.id === selectedId);
@@ -110,14 +103,10 @@ export default function IdeasPage() {
       fieldValues: { type: IDEAS_DEFAULTS.type, status: IDEAS_DEFAULTS.status },
     });
     setSelectedView(newId);
-    setTabs([{ id: 'dashboard', label: 'Intelligence', type: 'dashboard' }]);
-    setActiveTabId('dashboard');
   };
 
   const enterWorkspace = useCallback((item: ObjectItem) => {
     setSelectedView(item.id);
-    setTabs([{ id: 'dashboard', label: 'Intelligence', type: 'dashboard' }]);
-    setActiveTabId('dashboard');
     setIsEditingName(false);
   }, []);
 
@@ -187,27 +176,12 @@ export default function IdeasPage() {
     }
   }, [tasksObjectId, addItem]);
 
-  const openTab = (tab: Tab) => {
-    if (!tabs.find(t => t.id === tab.id)) {
-      setTabs([...tabs, tab]);
-    }
-    setActiveTabId(tab.id);
-  };
-
-  const closeTab = (id: string) => {
-    if (id === 'dashboard') return;
-    const newTabs = tabs.filter(t => t.id !== id);
-    setTabs(newTabs);
-    if (activeTabId === id) {
-      setActiveTabId(newTabs[newTabs.length - 1].id);
-    }
-  };
+  // no-op for section components that accept onOpenTab
+  const noop = useCallback(() => {}, []);
 
   if (!isReady) {
     return <HubLoadingState message="Loading ideas" />;
   }
-
-  const activeTab = tabs.find(t => t.id === activeTabId);
 
   /* ── Content ──────────────────────────────────────── */
 
@@ -296,8 +270,6 @@ export default function IdeasPage() {
     </>
   ) : selected ? (
     <>
-      <HubTabBar tabs={tabs} activeTabId={activeTabId} onSelect={setActiveTabId} onClose={closeTab} />
-
       <div className="h-11 px-5 flex items-center justify-between border-b border-zinc-100 shrink-0 bg-white">
         <div className="flex items-center gap-3">
           <button
@@ -346,55 +318,49 @@ export default function IdeasPage() {
       </div>
 
       <div className="flex-1 overflow-y-auto relative scroll-smooth">
-        {activeTabId === 'dashboard' ? (
-          <>
-            <div className="sticky top-0 z-20 bg-white/80 backdrop-blur-md border-b border-zinc-100 px-6 py-3 flex items-center justify-start overflow-x-auto no-scrollbar gap-8">
-              {[
-                { id: 'content', label: 'Content', step: '01' },
-                { id: 'research', label: 'Research', step: '02' },
-                { id: 'actions', label: 'Actions', step: '03' }
-              ].map((item, i) => (
-                <div key={item.id} className="flex items-center gap-8 shrink-0">
-                  <button
-                    onClick={() => {
-                      const el = document.getElementById(item.id);
-                      el?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-                    }}
-                    className="flex items-center gap-2 group transition-all"
-                  >
-                    <span className="text-[11px] font-bold text-zinc-300 group-hover:text-zinc-600 tabular-nums">
-                      {item.step}
-                    </span>
-                    <span className="text-[11px] font-semibold text-zinc-400 group-hover:text-zinc-800 uppercase tracking-wider">
-                      {item.label}
-                    </span>
-                  </button>
-                  {i < 2 && <span className="text-zinc-200 text-[10px]">/</span>}
-                </div>
-              ))}
+        <div className="sticky top-0 z-20 bg-white/80 backdrop-blur-md border-b border-zinc-100 px-6 py-3 flex items-center justify-start overflow-x-auto no-scrollbar gap-8">
+          {[
+            { id: 'content', label: 'Content', step: '01' },
+            { id: 'research', label: 'Research', step: '02' },
+            { id: 'actions', label: 'Actions', step: '03' }
+          ].map((item, i) => (
+            <div key={item.id} className="flex items-center gap-8 shrink-0">
+              <button
+                onClick={() => {
+                  const el = document.getElementById(item.id);
+                  el?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                }}
+                className="flex items-center gap-2 group transition-all"
+              >
+                <span className="text-[11px] font-bold text-zinc-300 group-hover:text-zinc-600 tabular-nums">
+                  {item.step}
+                </span>
+                <span className="text-[11px] font-semibold text-zinc-400 group-hover:text-zinc-800 uppercase tracking-wider">
+                  {item.label}
+                </span>
+              </button>
+              {i < 2 && <span className="text-zinc-200 text-[10px]">/</span>}
             </div>
+          ))}
+        </div>
 
-            <ContentSection item={selected} onOpenTab={openTab} />
-            <ResearchSection
-              item={selected}
-              onOpenTab={openTab}
-              onRunStep={handleRunStep}
-              markdownContent={markdownContent}
-              isStreaming={chat.isStreaming}
-            />
-            <ActionsSection
-              item={selected}
-              onOpenTab={openTab}
-              onRunStep={handleRunStep}
-              markdownContent={markdownContent}
-              isStreaming={chat.isStreaming}
-              onSaveKnowledge={handleSaveKnowledge}
-              onCreateTasks={handleCreateTasks}
-            />
-          </>
-        ) : activeTab ? (
-          <HubEditorView tab={activeTab} />
-        ) : null}
+        <ContentSection item={selected} onOpenTab={noop} />
+        <ResearchSection
+          item={selected}
+          onOpenTab={noop}
+          onRunStep={handleRunStep}
+          markdownContent={markdownContent}
+          isStreaming={chat.isStreaming}
+        />
+        <ActionsSection
+          item={selected}
+          onOpenTab={noop}
+          onRunStep={handleRunStep}
+          markdownContent={markdownContent}
+          isStreaming={chat.isStreaming}
+          onSaveKnowledge={handleSaveKnowledge}
+          onCreateTasks={handleCreateTasks}
+        />
       </div>
     </>
   ) : (
